@@ -1,0 +1,83 @@
+{
+  "project_info": {
+    "project_number": "944145425221",
+    "firebase_url": "https://booknest-616b0-default-rtdb.firebaseio.com",
+    "project_id": "booknest-616b0",
+    "storage_bucket": "booknest-616b0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944145425221:android:28c662061a53626fea542c",
+        "android_client_info": {
+          "package_name": "com.example.booknest"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "944145425221-oe5pe4lc070ilkudu1t38bkfl0fti5k6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDts4CkFel8We2bEg78JCcTS18Wiq3kn5w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "944145425221-oe5pe4lc070ilkudu1t38bkfl0fti5k6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.booknest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944145425221:android:52b1e89dadc66b9fea542c",
+        "android_client_info": {
+          "package_name": "com.example.virtuallibrary"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "944145425221-oe5pe4lc070ilkudu1t38bkfl0fti5k6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDts4CkFel8We2bEg78JCcTS18Wiq3kn5w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "944145425221-oe5pe4lc070ilkudu1t38bkfl0fti5k6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.booknest"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
