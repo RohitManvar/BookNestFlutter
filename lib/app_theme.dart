@@ -30,8 +30,8 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: scaffoldDark,
       primaryColor: primaryAccent,
-      textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme).copyWith(
-        titleLarge: GoogleFonts.outfit(
+      textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme).copyWith(
+        titleLarge: GoogleFonts.poppins(
           color: Colors.white,
           fontWeight: FontWeight.bold,
           letterSpacing: -0.5,
@@ -46,7 +46,7 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: GoogleFonts.outfit(
+        titleTextStyle: GoogleFonts.poppins(
           color: Colors.white,
           fontSize: 22,
           fontWeight: FontWeight.bold,
@@ -71,13 +71,13 @@ class AppTheme {
           foregroundColor: Colors.black,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: cardDark,
-        contentTextStyle: GoogleFonts.outfit(color: Colors.white),
+        contentTextStyle: GoogleFonts.poppins(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -91,7 +91,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surfaceDark,
         selectedColor: primaryAccent.withAlpha(51),
-        labelStyle: GoogleFonts.outfit(color: Colors.white),
+        labelStyle: GoogleFonts.poppins(color: Colors.white),
         side: BorderSide(color: Colors.white.withAlpha(26)),
       ),
     );
@@ -103,8 +103,8 @@ class AppTheme {
       brightness: Brightness.light,
       scaffoldBackgroundColor: scaffoldLight,
       primaryColor: primaryLight,
-      textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme).copyWith(
-        titleLarge: GoogleFonts.outfit(
+      textTheme: GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme).copyWith(
+        titleLarge: GoogleFonts.poppins(
           color: const Color(0xFF1A1A1A),
           fontWeight: FontWeight.bold,
           letterSpacing: -0.5,
@@ -120,7 +120,7 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF1A1A1A)),
-        titleTextStyle: GoogleFonts.outfit(
+        titleTextStyle: GoogleFonts.poppins(
           color: const Color(0xFF1A1A1A),
           fontSize: 22,
           fontWeight: FontWeight.bold,
@@ -146,13 +146,13 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF1A1A1A),
-        contentTextStyle: GoogleFonts.outfit(color: Colors.white),
+        contentTextStyle: GoogleFonts.poppins(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -166,7 +166,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surfaceLight,
         selectedColor: primaryLight.withAlpha(51),
-        labelStyle: GoogleFonts.outfit(color: const Color(0xFF1A1A1A)),
+        labelStyle: GoogleFonts.poppins(color: const Color(0xFF1A1A1A)),
         side: BorderSide(color: Colors.black.withAlpha(26)),
       ),
     );
