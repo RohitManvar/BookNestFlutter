@@ -4,18 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _themePrefKey = 'booknest_theme_mode';
 
-final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((ref) {
-  return ThemeNotifier();
-});
-
-class ThemeNotifier extends StateNotifier<ThemeMode> {
-  ThemeNotifier() : super(ThemeMode.dark) {
+class ThemeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
     _loadTheme();
+    return ThemeMode.dark;
   }
 
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    final themeIndex = prefs.getInt(_themePrefKey) ?? 0; // 0 = dark, 1 = light, 2 = system
+    final themeIndex = prefs.getInt(_themePrefKey) ?? 0;
     state = ThemeMode.values[themeIndex];
   }
 
@@ -33,3 +31,7 @@ class ThemeNotifier extends StateNotifier<ThemeMode> {
     }
   }
 }
+
+final themeProvider = NotifierProvider<ThemeNotifier, ThemeMode>(
+  ThemeNotifier.new,
+);

@@ -31,19 +31,23 @@ class DownloadState {
   }
 }
 
-class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
-  final DownloadService _downloadService;
+class DownloadNotifier extends Notifier<Map<String, DownloadState>> {
+  @override
+  Map<String, DownloadState> build() => {};
 
-  DownloadNotifier(this._downloadService) : super({});
+  DownloadService get _downloadService => ref.read(downloadServiceProvider);
 
-  /// Initializes the state for a specific book by checking if it already exists on disk.
   Future<void> checkDownloadStatus(String bookId) async {
     final isDownloaded = await _downloadService.isBookDownloaded(bookId);
     if (isDownloaded) {
       final path = await _downloadService.getLocalPdfPath(bookId);
       state = {
         ...state,
-        bookId: DownloadState(status: DownloadStatus.downloaded, progress: 1.0, localPath: path),
+        bookId: DownloadState(
+          status: DownloadStatus.downloaded,
+          progress: 1.0,
+          localPath: path,
+        ),
       };
     } else {
       state = {
@@ -53,11 +57,13 @@ class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
     }
   }
 
-  /// Initiates a download for a book.
   Future<void> downloadBook(String bookId, String url) async {
     state = {
       ...state,
-      bookId: const DownloadState(status: DownloadStatus.downloading, progress: 0.0),
+      bookId: const DownloadState(
+        status: DownloadStatus.downloading,
+        progress: 0.0,
+      ),
     };
 
     try {
@@ -69,7 +75,10 @@ class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
             final progress = received / total;
             state = {
               ...state,
-              bookId: DownloadState(status: DownloadStatus.downloading, progress: progress),
+              bookId: DownloadState(
+                status: DownloadStatus.downloading,
+                progress: progress,
+              ),
             };
           }
         },
@@ -77,10 +86,13 @@ class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
 
       state = {
         ...state,
-        bookId: DownloadState(status: DownloadStatus.downloaded, progress: 1.0, localPath: path),
+        bookId: DownloadState(
+          status: DownloadStatus.downloaded,
+          progress: 1.0,
+          localPath: path,
+        ),
       };
     } catch (e) {
-      // Revert to notDownloaded on failure
       state = {
         ...state,
         bookId: const DownloadState(status: DownloadStatus.notDownloaded),
@@ -88,7 +100,6 @@ class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
     }
   }
 
-  /// Deletes a downloaded book.
   Future<void> deleteBook(String bookId) async {
     await _downloadService.deleteDownloadedBook(bookId);
     state = {
@@ -98,7 +109,7 @@ class DownloadNotifier extends StateNotifier<Map<String, DownloadState>> {
   }
 }
 
-final downloadProvider = StateNotifierProvider<DownloadNotifier, Map<String, DownloadState>>((ref) {
-  final downloadService = ref.watch(downloadServiceProvider);
-  return DownloadNotifier(downloadService);
-});
+final downloadProvider =
+    NotifierProvider<DownloadNotifier, Map<String, DownloadState>>(
+  DownloadNotifier.new,
+);

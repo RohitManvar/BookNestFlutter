@@ -1,39 +1,13 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/book_review.dart';
+
+export '../models/book_review.dart';
 
 final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
   return ReviewRepository();
 });
-
-class BookReview {
-  final String reviewId;
-  final String userId;
-  final String userName;
-  final double rating;
-  final String text;
-  final String createdAt;
-
-  BookReview({
-    required this.reviewId,
-    required this.userId,
-    required this.userName,
-    required this.rating,
-    required this.text,
-    required this.createdAt,
-  });
-
-  factory BookReview.fromMap(String key, Map data) {
-    return BookReview(
-      reviewId: key,
-      userId: data['userId'] ?? '',
-      userName: data['userName'] ?? 'Anonymous',
-      rating: (data['rating'] ?? 0).toDouble(),
-      text: data['text'] ?? '',
-      createdAt: data['createdAt'] ?? '',
-    );
-  }
-}
 
 class ReviewRepository {
   final _database = FirebaseDatabase.instance;

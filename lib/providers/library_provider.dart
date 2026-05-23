@@ -7,9 +7,17 @@ class UserDataState {
   final List<String> library;
   final bool isLoading;
 
-  UserDataState({this.favorites = const [], this.library = const [], this.isLoading = true});
+  UserDataState({
+    this.favorites = const [],
+    this.library = const [],
+    this.isLoading = true,
+  });
 
-  UserDataState copyWith({List<String>? favorites, List<String>? library, bool? isLoading}) {
+  UserDataState copyWith({
+    List<String>? favorites,
+    List<String>? library,
+    bool? isLoading,
+  }) {
     return UserDataState(
       favorites: favorites ?? this.favorites,
       library: library ?? this.library,
@@ -18,32 +26,40 @@ class UserDataState {
   }
 }
 
-class UserDataNotifier extends StateNotifier<UserDataState> {
-  final UserRepository userRepository;
-  final String? userId;
+class UserDataNotifier extends Notifier<UserDataState> {
+  @override
+  UserDataState build() {
+    final authUser = ref.watch(authStateProvider).value;
+    if (authUser != null) {
+      _loadData(authUser.uid);
+    }
+    return UserDataState(isLoading: authUser != null);
+  }
 
-  UserDataNotifier(this.userRepository, this.userId) : super(UserDataState()) {
-    if (userId != null) {
-      _loadData();
-    } else {
-      state = state.copyWith(isLoading: false);
+  UserRepository get _repo => ref.read(userRepositoryProvider);
+
+  String? get _userId => ref.read(authStateProvider).value?.uid;
+
+  Future<void> _loadData(String userId) async {
+    final favs = await _repo.fetchFavorites(userId);
+    final lib = await _repo.fetchLibrary(userId);
+    if (ref.mounted) {
+      state = state.copyWith(favorites: favs, library: lib, isLoading: false);
     }
   }
 
-  Future<void> _loadData() async {
-    if (userId == null) return;
-    state = state.copyWith(isLoading: true);
-    final favs = await userRepository.fetchFavorites(userId!);
-    final lib = await userRepository.fetchLibrary(userId!);
-    state = state.copyWith(favorites: favs, library: lib, isLoading: false);
+  Future<void> refresh() async {
+    final uid = _userId;
+    if (uid != null) await _loadData(uid);
   }
 
   Future<void> toggleFavorite(String bookId) async {
-    if (userId == null) return;
+    final uid = _userId;
+    if (uid == null) return;
     final isFav = state.favorites.contains(bookId);
-    
-    // Optimistic UI update
-    List<String> newFavs = List.from(state.favorites);
+
+    // Optimistic update
+    final newFavs = List<String>.from(state.favorites);
     if (isFav) {
       newFavs.remove(bookId);
     } else {
@@ -52,39 +68,43 @@ class UserDataNotifier extends StateNotifier<UserDataState> {
     state = state.copyWith(favorites: newFavs);
 
     try {
-      await userRepository.toggleFavorite(userId!, bookId, isFav);
-    } catch (e) {
-      // Revert on failure
-      _loadData();
+      await _repo.toggleFavorite(uid, bookId, isFav);
+    } catch (_) {
+      await _loadData(uid);
     }
   }
 
-  Future<void> addToLibrary(String bookId, {bool purchased = false, double price = 0.0}) async {
-    if (userId == null) return;
-    
-    // Optimistic UI
-    List<String> newLib = List.from(state.library)..add(bookId);
+  Future<void> addToLibrary(
+    String bookId, {
+    bool purchased = false,
+    double price = 0.0,
+  }) async {
+    final uid = _userId;
+    if (uid == null) return;
+
+    // Optimistic update
+    final newLib = List<String>.from(state.library)..add(bookId);
     state = state.copyWith(library: newLib);
 
     try {
-      await userRepository.addToLibrary(userId!, bookId, purchased: purchased, price: price);
-    } catch (e) {
-      // Revert
-      _loadData();
+      await _repo.addToLibrary(uid, bookId, purchased: purchased, price: price);
+    } catch (_) {
+      await _loadData(uid);
     }
   }
 
   Future<void> removeFromLibrary(String bookId) async {
-    if (userId == null) return;
+    final uid = _userId;
+    if (uid == null) return;
 
-    // Optimistic UI
-    List<String> newLib = List.from(state.library)..remove(bookId);
+    // Optimistic update
+    final newLib = List<String>.from(state.library)..remove(bookId);
     state = state.copyWith(library: newLib);
 
     try {
-      await userRepository.removeFromLibrary(userId!, bookId);
-    } catch (e) {
-      _loadData();
+      await _repo.removeFromLibrary(uid, bookId);
+    } catch (_) {
+      await _loadData(uid);
     }
   }
 
@@ -92,8 +112,6 @@ class UserDataNotifier extends StateNotifier<UserDataState> {
   bool isInLibrary(String bookId) => state.library.contains(bookId);
 }
 
-final userDataProvider = StateNotifierProvider<UserDataNotifier, UserDataState>((ref) {
-  final userRepository = ref.watch(userRepositoryProvider);
-  final authUser = ref.watch(authStateProvider).value;
-  return UserDataNotifier(userRepository, authUser?.uid);
-});
+final userDataProvider = NotifierProvider<UserDataNotifier, UserDataState>(
+  UserDataNotifier.new,
+);

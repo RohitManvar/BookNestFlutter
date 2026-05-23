@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../repositories/payment_repository.dart';
+import '../core/app_config.dart';
 
 final paymentServiceProvider = Provider<PaymentService>((ref) {
-  return PaymentService();
+  return PaymentService(ref.read(paymentRepositoryProvider));
 });
 
 class PaymentService {
   late Razorpay _razorpay;
-  Function(String)? onPaymentSuccess;
-  Function(String)? onPaymentError;
+  final PaymentRepository _paymentRepository;
 
-  PaymentService() {
+  // Callbacks set by the caller
+  Function(String paymentId, String txId)? onPaymentSuccess;
+  Function(String message, String txId)? onPaymentError;
+
+  // Tracks the current pending transaction so we can mark it on result
+  String? _currentTxId;
+
+  PaymentService(this._paymentRepository) {
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
@@ -19,54 +27,80 @@ class PaymentService {
   }
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
-    debugPrint("✅ Payment Successful: ${response.paymentId}");
-    if (onPaymentSuccess != null) {
-      onPaymentSuccess!(response.paymentId ?? "unknown_id");
+    final paymentId = response.paymentId ?? 'unknown';
+    final txId = _currentTxId ?? '';
+    debugPrint('✅ Payment Successful: $paymentId (tx: $txId)');
+
+    // Persist the result to Firebase regardless of UI state
+    if (txId.isNotEmpty) {
+      _paymentRepository.markSuccess(
+        txId: txId,
+        razorpayPaymentId: paymentId,
+      );
     }
+
+    onPaymentSuccess?.call(paymentId, txId);
+    _currentTxId = null;
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
-    debugPrint("❌ Payment Failed: ${response.code} - ${response.message}");
-    if (onPaymentError != null) {
-      onPaymentError!(response.message ?? "Payment Failed");
+    final message = response.message ?? 'Payment Failed';
+    final txId = _currentTxId ?? '';
+    debugPrint('❌ Payment Failed: ${response.code} - $message (tx: $txId)');
+
+    if (txId.isNotEmpty) {
+      _paymentRepository.markFailed(txId: txId, reason: message);
     }
+
+    onPaymentError?.call(message, txId);
+    _currentTxId = null;
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
-    debugPrint("💳 External Wallet Selected: ${response.walletName}");
-    // Handling external wallets is optional for basic integration
+    debugPrint('💳 External Wallet: ${response.walletName}');
   }
 
-  /// Opens the Razorpay Checkout form
-  void openCheckout({
+  /// Records a pending transaction then opens the Razorpay checkout.
+  Future<void> openCheckout({
+    required String userId,
+    required String bookId,
+    required String bookTitle,
     required double amount,
-    required String itemName,
-    required String description,
     required String contact,
     required String email,
-  }) {
-    var options = {
-      'key': 'rzp_test_placeholder_key', // Replace with real Razorpay Test Key
-      'amount': (amount * 100).toInt(), // Razorpay expects amount in paisa (smallest unit)
+  }) async {
+    // 1. Record the pending transaction BEFORE opening checkout
+    final txId = await _paymentRepository.recordPendingTransaction(
+      userId: userId,
+      bookId: bookId,
+      bookTitle: bookTitle,
+      amount: amount,
+    );
+    _currentTxId = txId;
+
+    final options = {
+      'key': AppConfig.razorpayKey,
+      'amount': (amount * 100).toInt(),
       'name': 'BookNest',
-      'description': description,
-      'prefill': {
-        'contact': contact,
-        'email': email,
-      },
+      'description': 'Purchase: $bookTitle',
+      'prefill': {'contact': contact, 'email': email},
       'external': {
-        'wallets': ['paytm']
-      }
+        'wallets': ['paytm'],
+      },
     };
 
     try {
       _razorpay.open(options);
     } catch (e) {
-      debugPrint("❌ Error opening Razorpay: $e");
+      debugPrint('❌ Error opening Razorpay: $e');
+      // Mark transaction failed if checkout itself couldn't open
+      await _paymentRepository.markFailed(txId: txId, reason: e.toString());
+      _currentTxId = null;
+      rethrow;
     }
   }
 
   void dispose() {
-    _razorpay.clear(); // Removes all listeners
+    _razorpay.clear();
   }
 }
