@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "BookNest (dev)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENV=dev",
+        "--dart-define=RAZORPAY_KEY=rzp_test_placeholder_key"
+      ]
+    },
+    {
+      "name": "BookNest (prod)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENV=prod",
+        "--dart-define=RAZORPAY_KEY=rzp_live_your_key_here"
+      ]
+    }
+  ]
+}
