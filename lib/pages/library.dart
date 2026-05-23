@@ -20,18 +20,37 @@ class LibraryPage extends ConsumerStatefulWidget {
 class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   List<String> _completedIds = [];
+  Map<String, int> _readingProgress = {}; // bookId -> current page
+  String _sortOption = 'date_added'; // date_added | title_az | progress
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadCompleted();
+    _loadReadingProgress();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadReadingProgress() async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) return;
+    final snapshot = await FirebaseDatabase.instance.ref('users/$userId/progress').get();
+    if (snapshot.exists && snapshot.value is Map && mounted) {
+      final data = snapshot.value as Map;
+      final progress = <String, int>{};
+      for (final entry in data.entries) {
+        if (entry.value is Map) {
+          progress[entry.key.toString()] = (entry.value['pageNumber'] as int? ?? 0);
+        }
+      }
+      setState(() => _readingProgress = progress);
+    }
   }
 
   Future<void> _loadCompleted() async {
@@ -89,9 +108,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent, 
+        backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text("Your Library", style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+        actions: [
+          PopupMenuButton<String>(
+            icon: Icon(LucideIcons.arrowUpDown, color: textColor, size: 20),
+            color: Theme.of(context).colorScheme.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            tooltip: 'Sort',
+            onSelected: (value) => setState(() => _sortOption = value),
+            itemBuilder: (_) => [
+              _sortMenuItem('date_added', 'Date Added', LucideIcons.calendar),
+              _sortMenuItem('title_az', 'Title A–Z', LucideIcons.wholeWord),
+              _sortMenuItem('progress', 'Reading Progress', LucideIcons.barChart2),
+            ],
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: primaryColor,
@@ -114,6 +147,64 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
     );
   }
 
+  PopupMenuItem<String> _sortMenuItem(String value, String label, IconData icon) {
+    final isSelected = _sortOption == value;
+    return PopupMenuItem<String>(
+      value: value,
+      child: Row(children: [
+        Icon(icon, size: 18, color: isSelected ? Theme.of(context).primaryColor : Colors.grey),
+        const SizedBox(width: 12),
+        Text(label, style: TextStyle(color: isSelected ? Theme.of(context).primaryColor : Colors.white)),
+      ]),
+    );
+  }
+
+  List<Map<String, dynamic>> _applySort(List<Map<String, dynamic>> books) {
+    final sorted = List<Map<String, dynamic>>.from(books);
+    if (_sortOption == 'title_az') {
+      sorted.sort((a, b) => (a['title'] ?? '').toString().compareTo((b['title'] ?? '').toString()));
+    } else if (_sortOption == 'progress') {
+      sorted.sort((a, b) {
+        final aPages = _getPages(a);
+        final bPages = _getPages(b);
+        final aProgress = aPages > 0 ? (_readingProgress[a['bookId']] ?? 0) / aPages : 0.0;
+        final bProgress = bPages > 0 ? (_readingProgress[b['bookId']] ?? 0) / bPages : 0.0;
+        return bProgress.compareTo(aProgress);
+      });
+    }
+    return sorted;
+  }
+
+  int _getPages(Map<String, dynamic> book) {
+    final val = book['pages'];
+    if (val == null) return 0;
+    if (val is int) return val;
+    if (val is String) return int.tryParse(val) ?? 0;
+    return 0;
+  }
+
+  Widget _buildProgressBar(BuildContext context, String bookId) {
+    final currentPage = _readingProgress[bookId] ?? 0;
+    // progress is page-based; we show it even without total pages
+    if (currentPage == 0) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: null, // indeterminate width bar showing "started"
+            backgroundColor: Theme.of(context).primaryColor.withAlpha(30),
+            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+            minHeight: 4,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text('Page $currentPage', style: TextStyle(color: Colors.grey[500], fontSize: 11)),
+      ],
+    );
+  }
+
   Widget _buildReadingTab(BuildContext context, Color textColor) {
     final booksAsyncValue = ref.watch(booksProvider);
     final userData = ref.watch(userDataProvider);
@@ -133,10 +224,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
           allBooks.addAll(list);
         }
 
-        final libraryBooks = allBooks.where((book) {
+        final libraryBooks = _applySort(allBooks.where((book) {
           final bookId = book['bookId']?.toString();
           return bookId != null && userData.library.contains(bookId);
-        }).toList();
+        }).toList());
 
         for (var book in libraryBooks) {
           final bookId = book['bookId'];
@@ -206,7 +297,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with SingleTickerProv
                             Text(book['title'] ?? 'Unknown Title', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 16), maxLines: 2, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 4),
                             Text(book['author'] ?? 'Unknown Author', style: TextStyle(color: Colors.grey[400], fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10),
+                            _buildProgressBar(context, bookId),
+                            const SizedBox(height: 8),
                             Row(children: [
                               ElevatedButton.icon(
                                 onPressed: () => _readBook(context, book, localPath: downloadState?.localPath), 

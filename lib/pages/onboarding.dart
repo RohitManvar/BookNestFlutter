@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'home.dart';
+import '../core/router.dart';
 
 const _onboardingKey = 'booknest_onboarding_complete';
 
@@ -44,7 +45,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     }
 
     if (mounted) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
+      if (context.mounted) context.go(Routes.home);
     }
   }
 
