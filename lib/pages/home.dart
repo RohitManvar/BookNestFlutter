@@ -5,6 +5,7 @@ import 'explore.dart';
 import 'favorite.dart';
 import 'library.dart';
 import 'profile.dart';
+import 'diary_list_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,6 +21,7 @@ class _HomePageState extends State<HomePage> {
     ExplorePage(),
     FavoritePage(),
     LibraryPage(),
+    DiaryListPage(),
     ProfilePage(),
   ];
 
@@ -74,6 +76,11 @@ class _HomePageState extends State<HomePage> {
                   icon: Icon(LucideIcons.library),
                   activeIcon: Icon(LucideIcons.library, size: 28),
                   label: "Library",
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(LucideIcons.bookOpen),
+                  activeIcon: Icon(LucideIcons.bookOpen, size: 28),
+                  label: "Diary",
                 ),
                 BottomNavigationBarItem(
                   icon: Icon(LucideIcons.user),

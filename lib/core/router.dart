@@ -13,6 +13,9 @@ import '../pages/pdfreader.dart';
 import '../pages/search.dart';
 import '../pages/reviews_page.dart';
 import '../pages/stats_page.dart';
+import '../pages/diary_list_page.dart';
+import '../pages/diary_editor_page.dart';
+import '../pages/diary_detail_page.dart';
 import '../repositories/auth_repository.dart';
 
 // ── Route name constants ─────────────────────────────────────────────────────
@@ -31,6 +34,10 @@ class Routes {
   static String reviewsPath(String bookId) => '/home/reviews/$bookId';
   static String get searchPath => '/home/search';
   static String get statsPath => '/home/stats';
+  static String get diaryPath => '/home/diary';
+  static String get diaryNewPath => '/home/diary/new';
+  static String diaryDetailPath(String id) => '/home/diary/$id';
+  static String diaryEditPath(String id) => '/home/diary/edit/$id';
 }
 
 // ── Router provider ──────────────────────────────────────────────────────────
@@ -125,6 +132,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                 bookId: bookId,
                 bookTitle: extra['bookTitle'] as String? ?? '',
               );
+            },
+          ),
+          GoRoute(
+            path: 'diary',
+            builder: (_, _) => const DiaryListPage(),
+          ),
+          GoRoute(
+            path: 'diary/new',
+            builder: (_, _) => const DiaryEditorPage(),
+          ),
+          GoRoute(
+            path: 'diary/edit/:entryId',
+            builder: (context, state) {
+              final entryId = state.pathParameters['entryId']!;
+              return DiaryEditorPage(entryId: entryId);
+            },
+          ),
+          GoRoute(
+            path: 'diary/:entryId',
+            builder: (context, state) {
+              final entryId = state.pathParameters['entryId']!;
+              return DiaryDetailPage(entryId: entryId);
             },
           ),
         ],
