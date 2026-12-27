@@ -1,76 +1,64 @@
-# 📚 BookNest
+# BookNest
 
-BookNest is a modern **EBook Mobile application** built using **Flutter** with **Firebase** integration.  
-It allows users to explore, purchase, and manage their collection of books with features like **authentication, favorites, and personal books manage**.
+A reading app for classic books, built with Flutter. It has a proper reader, keeps your place, tracks a daily goal, and turns passages you select into journal entries.
 
----
+It runs two ways from one codebase: with Firebase (accounts, sync, reviews), or as a **demo with no login and no backend**, which is what the web version uses.
 
-## 🚀 Features
+| Home | Book | Reader | Dark mode |
+|---|---|---|---|
+| <img src="screenshots/home.png" width="200" alt="Home screen with the current book and daily goal"> | <img src="screenshots/book.png" width="200" alt="Book page for The Time Machine"> | <img src="screenshots/reader.png" width="200" alt="Reader showing Jekyll and Hyde"> | <img src="screenshots/dark.png" width="200" alt="Discover screen in dark mode"> |
 
-- 🔐 **User Authentication**  
-  - Email & Password login  
-  - Google Sign-In support  
+![BookNest on a wide screen](screenshots/desktop.png)
 
-- 📖 **Explore**  
-  - Search & discover books  
-  - View latest offers, discounts, and ratings  
-  - Categories like **Top Sellers, Current Reads, Free Previews, Offers**  
-  - Horizontal book lists for smooth browsing  
+## What it does
 
-- ❤️ **Wishlist Section**  
-  - Save books to personal favorites list  
+- **Reader**: text that reflows, four page colours, three typefaces, adjustable size and spacing, contents, bookmarks, and time left in the chapter. PDF books open in a separate reader.
+- **Journal**: select a passage and save it with your thoughts, a mood and the book it came from.
+- **Progress**: your place in every book, a daily goal, streaks, and minutes per day. Time only counts while you are turning pages.
+- **Discover**: search by title, author or theme, filter by genre, sort by length or age.
+- **Library**: Reading, Saved and Finished shelves.
+- **Layouts** for phones and wide screens, light and dark themes, and support for large text.
 
-- 📚 **Library**  
-  - Manage purchased & saved books  
+## Run it
 
-- 👤 **User Profile & Settings**  
-  - Manage account details  
-  - Privacy Policy & Terms of Service  
+Needs Flutter 3.41 or newer.
 
-- 📱 **Modern Android UI**  
-  - Material Design components  
-  - Bottom Navigation (Home, Library, Shop, Favorites)  
-  - Smooth RecyclerView scrolling  
+```bash
+git clone https://github.com/RohitManvar/BookNestFlutter.git
+cd BookNestFlutter
+flutter pub get
+flutter run --dart-define=DEMO=true
+```
 
----
+### With Firebase
 
-## 🛠 Tech Stack
+1. Run `flutterfire configure` for your own project. This creates `google-services.json`, which is not in the repository.
+2. Turn on Email/Password sign-in and Realtime Database.
+3. In an empty database, import `assets/catalog/books.json` at the `/books` node.
+4. Run `flutter run`. To offer checkout for paid books, add `--dart-define=RAZORPAY_KEY=...`.
 
-- **Language:** Dart  
-- **Framework:** Flutter SDK  
-- **Database:** Firebase Realtime Database & Firestore  
-- **Authentication:** Firebase Authentication  
-- **Cloud Storage:** Supabase Storage for PDF and Images
+Purchases are currently recorded by the app itself. Verify payments on a server before selling anything.
 
----
+## How it is built
 
-## 📸 Screenshots  
+```
+lib/
+  core/          routing, configuration, AppDatabase (Firebase or on-device)
+  models/        Book, BookText, ReadingProgress, journal entries, reviews
+  repositories/  data access, written once against AppDatabase
+  providers/     Riverpod state; changes show at once and roll back on failure
+  pages/ auth/ widgets/
+```
 
-| Login Screen | Explore | Wishlist |
-|--------------|------|-----------|
-| <img src="./screenshots/auth.jpg" width="250"/> | <img src="./screenshots/explore.jpg" width="250"/> | <img src="./screenshots/fav.jpg" width="250"/> |
+Demo mode swaps four providers (see `demoOverrides` in `lib/main.dart`). The tests use the same overrides to drive the whole app without a backend.
 
-| Profile & Settings | Search | Library |
-|---------------------|-----------|---------|
-| <img src="./screenshots/profile.jpg" width="250"/> | <img src="./screenshots/search.jpg" width="250"/> | <img src="./screenshots/lib.jpg" width="250"/> |
+```bash
+flutter analyze
+flutter test
+```
 
----
+Pushing to `main` runs both, then publishes the demo to GitHub Pages.
 
-## 📦 Installation & Setup
+## Credits
 
-1. Clone this repository  
-   ```bash
-   git clone https://github.com/RohitManvar/booknest-android.git
-   cd booknest-android
-   
-   Open project in Android Studio
-
-2. Connect with Firebase
-
-    Enable Firebase Authentication (Email/Password & Google)
-
-    Setup Firebase Realtime Database or Firestore
-
-    Enable Cloud Storage
-
- 3. Build & Run on Android Emulator or Device
+The bundled books are in the public domain and come from [Project Gutenberg](https://www.gutenberg.org). Covers use public-domain paintings, credited on each book's page. Typefaces are Literata, Figtree and Atkinson Hyperlegible, under the SIL Open Font License.

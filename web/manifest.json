@@ -1,12 +1,11 @@
 {
-    "name": "booknest",
-    "short_name": "booknest",
+    "name": "BookNest",
+    "short_name": "BookNest",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F5F7F5",
+    "theme_color": "#1E5444",
+    "description": "Read classic books, track your progress and keep a reading journal.",
     "prefer_related_applications": false,
     "icons": [
         {

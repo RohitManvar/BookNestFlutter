@@ -1,14 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/book.dart';
+import '../models/book_text.dart';
 import '../repositories/book_repository.dart';
 
-// Provider that fetches and caches books by category
-final booksProvider = FutureProvider<Map<String, List<Map<String, dynamic>>>>((ref) async {
-  final repository = ref.watch(bookRepositoryProvider);
-  return repository.fetchBooksByCategory();
+export '../models/book.dart';
+
+final booksProvider = FutureProvider<List<Book>>(
+  (ref) => ref.watch(bookRepositoryProvider).fetchBooks(),
+);
+
+/// Looks a book up by id. Null while the catalogue loads or if it is missing.
+final bookProvider = Provider.family<Book?, String>((ref, id) {
+  final books = ref.watch(booksProvider).value ?? const <Book>[];
+  return books.where((b) => b.id == id).firstOrNull;
 });
 
-// A provider to fetch a single book by ID
-final singleBookProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, bookId) async {
-  final repository = ref.watch(bookRepositoryProvider);
-  return repository.fetchBookById(bookId);
-});
+final bookTextProvider = FutureProvider.autoDispose.family<BookText, Book>(
+  (ref, book) => ref.watch(bookRepositoryProvider).fetchText(book),
+);

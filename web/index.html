@@ -1,38 +1,43 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <title>BookNest</title>
+  <meta name="description" content="Read unabridged classics on a quiet page, track your progress and keep a journal of the lines worth saving.">
+  <meta property="og:title" content="BookNest">
+  <meta property="og:description" content="Read unabridged classics, track your progress and keep a reading journal.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#F5F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101513" media="(prefers-color-scheme: dark)">
 
-  <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="booknest">
+  <meta name="apple-mobile-web-app-title" content="BookNest">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>booknest</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Shown until Flutter draws its first frame. */
+    html { background: #F5F7F5; }
+    #loading {
+      position: fixed; top: 0; left: 50%; margin-left: -14px;
+      width: 28px; height: 110px; background: #C23B22;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 89%, 0 100%);
+      transform-origin: top; animation: hang 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes hang { from { transform: scaleY(.55); } to { transform: scaleY(1); } }
+    @media (prefers-color-scheme: dark) { html { background: #101513; } }
+    @media (prefers-reduced-motion: reduce) { #loading { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="loading" role="status" aria-label="Loading BookNest"></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading').remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

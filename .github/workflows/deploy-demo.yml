@@ -1,0 +1,37 @@
+# Publishes the no-login web demo to GitHub Pages.
+# One-time setup: Settings > Pages > Source > GitHub Actions.
+name: Deploy demo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.9
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - run: >
+          flutter build web --release --dart-define=DEMO=true
+          --no-web-resources-cdn
+          --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

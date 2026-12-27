@@ -1,6 +1,5 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
@@ -41,7 +40,7 @@ class AnalyticsService {
         parameters: {
           'book_id': bookId,
           'book_title': bookTitle,
-          if (category != null) 'category': category,
+          'category': ?category,
         },
       );
 

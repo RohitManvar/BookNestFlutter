@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/payment_repository.dart';
 import '../core/app_config.dart';
 
-final paymentServiceProvider = Provider<PaymentService>((ref) {
-  return PaymentService(ref.read(paymentRepositoryProvider));
-});
+/// A factory, because each checkout owns and disposes its own service.
+final paymentServiceProvider = Provider<PaymentService Function()>(
+  (ref) =>
+      () => PaymentService(ref.read(paymentRepositoryProvider)),
+);
 
 class PaymentService {
   late Razorpay _razorpay;
@@ -66,8 +68,7 @@ class PaymentService {
     required String bookId,
     required String bookTitle,
     required double amount,
-    required String contact,
-    required String email,
+    String? email,
   }) async {
     // 1. Record the pending transaction BEFORE opening checkout
     final txId = await _paymentRepository.recordPendingTransaction(
@@ -80,10 +81,10 @@ class PaymentService {
 
     final options = {
       'key': AppConfig.razorpayKey,
-      'amount': (amount * 100).toInt(),
+      'amount': (amount * 100).round(), // paise
       'name': 'BookNest',
       'description': 'Purchase: $bookTitle',
-      'prefill': {'contact': contact, 'email': email},
+      if (email != null) 'prefill': {'email': email},
       'external': {
         'wallets': ['paytm'],
       },

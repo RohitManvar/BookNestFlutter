@@ -1,0 +1,136 @@
+import 'package:booknest/core/router.dart';
+import 'package:booknest/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Drives the whole app on local storage. Any overflow or build error fails.
+void main() {
+  // The default test font is far wider than the real ones.
+  setUpAll(() async {
+    for (final (family, weights) in [
+      ('Literata', ['400', '600', '700']),
+      ('Figtree', ['400', '500', '600', '700']),
+      ('AtkinsonHyperlegible', ['400', '700']),
+    ]) {
+      final loader = FontLoader(family);
+      for (final w in weights) {
+        loader.addFont(rootBundle.load('assets/fonts/$family-$w.ttf'));
+      }
+      await loader.load();
+    }
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    // Book text is decoded outside the fake clock.
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+  }
+
+  Future<ProviderContainer> launch(
+    WidgetTester tester, {
+    required Size size,
+    Map<String, Object> stored = const {},
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // Cached assets belong to the previous test's clock and never complete.
+    rootBundle.clear();
+    SharedPreferences.setMockInitialValues(stored);
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(overrides: demoOverrides(prefs));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const BookNestApp(),
+      ),
+    );
+    await settle(tester);
+    return container;
+  }
+
+  const phone = Size(390, 844);
+  const returning = {'demo_user_name': 'Ada', 'onboarding_complete': true};
+
+  testWidgets('a new reader reaches a book, reads, bookmarks and returns', (
+    tester,
+  ) async {
+    await launch(tester, size: phone);
+    await tester.tap(find.text('Start reading'));
+    await settle(tester);
+
+    await tester.tap(find.text('Romance'));
+    await tester.tap(find.text('Choose a book'));
+    await settle(tester);
+    expect(find.text('A good first read'), findsOneWidget);
+
+    await tester.tap(find.text('See the book'));
+    await settle(tester);
+    await tester.tap(find.text('Start reading'));
+    await settle(tester);
+    expect(find.text('Chapter I'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Bookmark this page'));
+    await settle(tester);
+    expect(find.byTooltip('Remove bookmark'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Next chapter'));
+    await settle(tester);
+    expect(find.text('Chapter II'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close book'));
+    await settle(tester);
+    expect(find.textContaining('Continue · '), findsOneWidget);
+    // Lets the reader's own timers finish.
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  final screens = {
+    Routes.home: 'Finish one this weekend',
+    Routes.discover: '12 books',
+    Routes.library: 'Nothing on the go',
+    Routes.journal: 'Write an entry',
+    Routes.journalNew: 'New entry',
+    Routes.profile: 'Appearance',
+    Routes.book('walden'): 'Henry David Thoreau',
+    Routes.read('the-yellow-wallpaper'): 'The Yellow Wallpaper',
+    Routes.book('missing'): 'Book not found',
+    '/nowhere': 'Page not found',
+  };
+  for (final (name, size, scale) in [
+    ('small phone with large text', const Size(360, 640), 1.6),
+    ('desktop', const Size(1280, 800), 1.0),
+  ]) {
+    for (final MapEntry(key: path, value: text) in screens.entries) {
+      testWidgets('$path fits a $name', (tester) async {
+        final c = await launch(
+          tester,
+          size: size,
+          textScale: scale,
+          stored: returning,
+        );
+        c.read(routerProvider).go(path);
+        await settle(tester);
+        if (find.text(text).evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            find.text(text),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        expect(find.textContaining(text), findsWidgets);
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
+  }
+}

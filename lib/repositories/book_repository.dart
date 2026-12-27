@@ -1,61 +1,50 @@
-import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final bookRepositoryProvider = Provider<BookRepository>((ref) {
-  return BookRepository();
-});
+import '../core/app_database.dart';
+import '../models/book.dart';
+import '../models/book_text.dart';
 
-class BookRepository {
-  final _databaseRef = FirebaseDatabase.instance.ref("books");
+/// Overridden with [BundledBookRepository] in demo mode and in tests.
+final bookRepositoryProvider = Provider<BookRepository>(
+  (ref) => RemoteBookRepository(ref.watch(databaseProvider)),
+);
 
-  /// Fetches all books from the database and returns them as a Map
-  /// organized by category.
-  Future<Map<String, List<Map<String, dynamic>>>> fetchBooksByCategory() async {
-    try {
-      final snapshot = await _databaseRef.get();
+abstract class BookRepository {
+  Future<List<Book>> fetchBooks();
 
-      if (snapshot.exists) {
-        final data = snapshot.value;
-        if (data == null) return {};
-
-        Map<String, List<Map<String, dynamic>>> categoryMap = {};
-        if (data is Map) {
-          data.forEach((key, value) {
-            try {
-              if (value is Map) {
-                Map<String, dynamic> bookData = Map<String, dynamic>.from(value);
-                bookData['bookId'] = key.toString();
-                String category = bookData['category']?.toString() ?? 'Uncategorized';
-                categoryMap.putIfAbsent(category, () => []).add(bookData);
-              }
-            } catch (e) {
-              debugPrint("❌ Error processing book in repository: $e");
-            }
-          });
-        }
-        return categoryMap;
-      }
-      return {};
-    } catch (e) {
-      debugPrint("❌ Error fetching books: $e");
-      throw Exception('Failed to load books: $e');
-    }
+  Future<BookText> fetchText(Book book) async {
+    final raw = await rootBundle.loadString(book.textAsset!, cache: false);
+    return BookText.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
-  /// Fetch a single book by ID
-  Future<Map<String, dynamic>?> fetchBookById(String bookId) async {
-    try {
-      final snapshot = await _databaseRef.child(bookId).get();
-      if (snapshot.exists && snapshot.value is Map) {
-        Map<String, dynamic> data = Map<String, dynamic>.from(snapshot.value as Map);
-        data['bookId'] = bookId;
-        return data;
-      }
-      return null;
-    } catch (e) {
-      debugPrint("❌ Error fetching single book: $e");
-      return null;
-    }
+  static List<Book> parse(Map<String, Object?> data) {
+    final books = [
+      for (final e in data.entries)
+        if (e.value is Map)
+          Book.fromMap(e.key, Map<String, dynamic>.from(e.value as Map)),
+    ];
+    return books..sort((a, b) => a.title.compareTo(b.title));
+  }
+}
+
+/// Reads the catalogue from the `books` node.
+class RemoteBookRepository extends BookRepository {
+  RemoteBookRepository(this._db);
+  final AppDatabase _db;
+
+  @override
+  Future<List<Book>> fetchBooks() async =>
+      BookRepository.parse(await _db.getMap('books'));
+}
+
+/// Reads the public-domain catalogue shipped with the app.
+class BundledBookRepository extends BookRepository {
+  @override
+  Future<List<Book>> fetchBooks() async {
+    final raw = await rootBundle.loadString('assets/catalog/books.json');
+    return BookRepository.parse(jsonDecode(raw) as Map<String, dynamic>);
   }
 }

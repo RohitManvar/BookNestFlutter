@@ -25,7 +25,29 @@ abstract class Book with _$Book {
     String? language,
     String? readTime,
     String? series,
+    @Default(0) int words,
+    @Default(0) int chapters,
+    int? year,
+
+    /// Bundled reflowable text. Books without it open in the PDF reader.
+    String? textAsset,
+    String? coverAsset,
+    String? coverCredit,
+
+    /// Vertical focus of the cover art, from -1 (top) to 1 (bottom).
+    @Default(0.0) double coverAlign,
+
+    /// Hex colour sampled from the cover, e.g. "#1F4A41".
+    String? tint,
   }) = _Book;
+
+  const Book._();
+
+  bool get hasText => textAsset != null;
+  bool get canRead => hasText || (pdfUrl?.trim().isNotEmpty ?? false);
+
+  /// Estimated minutes to read, at 230 words a minute. Zero if unknown.
+  int get minutes => (words / 230).round();
 
   factory Book.fromJson(Map<String, dynamic> json) => _$BookFromJson(json);
 
@@ -51,6 +73,14 @@ abstract class Book with _$Book {
         language: map['language']?.toString(),
         readTime: map['readTime']?.toString(),
         series: map['series']?.toString(),
+        words: _parseInt(map['words']),
+        chapters: _parseInt(map['chapters']),
+        year: map['year'] == null ? null : _parseInt(map['year']),
+        textAsset: map['textAsset']?.toString(),
+        coverAsset: map['coverAsset']?.toString(),
+        coverCredit: map['coverCredit']?.toString(),
+        coverAlign: _parseDouble(map['coverAlign']),
+        tint: map['tint']?.toString(),
       );
 }
 
