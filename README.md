@@ -6,7 +6,7 @@ It runs two ways from one codebase: with Firebase (accounts, sync, reviews), or 
 
 | Home | Book | Reader | Dark mode |
 |---|---|---|---|
-| <img src="screenshots/home.png" width="200" alt="Home screen with the current book and daily goal"> | <img src="screenshots/book.png" width="200" alt="Book page for The Time Machine"> | <img src="screenshots/reader.png" width="200" alt="Reader showing Jekyll and Hyde"> | <img src="screenshots/dark.png" width="200" alt="Discover screen in dark mode"> |
+| <img src="screenshots/home.png" width="200" alt="Home screen with the current book and daily goal"> | <img src="screenshots/book.png" width="200" alt="Book page for The Time Machine"> | <img src="screenshots/reader.png" width="200" alt="Reader showing Jekyll and Hyde"> | <img src="screenshots/dark.png" width="200" alt="Home screen in dark mode"> |
 
 ![BookNest on a wide screen](screenshots/desktop.png)
 
