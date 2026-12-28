@@ -25,6 +25,17 @@ String friendlyDate(String iso, DateTime now) {
   return d.year == now.year ? date : '$date ${d.year}';
 }
 
+/// "today", "tomorrow" or "in 5 days".
+String daysAhead(DateTime day, DateTime now) {
+  final days = DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  if (days <= 0) return 'today';
+  return days == 1 ? 'tomorrow' : 'in $days days';
+}
+
 /// "45 min", "2 h" or "8 h 50 min".
 String duration(int minutes) {
   final h = minutes ~/ 60, m = minutes % 60;

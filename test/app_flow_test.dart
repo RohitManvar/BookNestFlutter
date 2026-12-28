@@ -1,5 +1,8 @@
 import 'package:booknest/core/router.dart';
 import 'package:booknest/main.dart';
+import 'package:booknest/models/recall.dart';
+import 'package:booknest/providers/diary_provider.dart';
+import 'package:booknest/repositories/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,12 +98,102 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  Future<DiaryEntry> saveQuote(ProviderContainer c, {int daysAgo = 3}) async {
+    final uid = c.read(authStateProvider).value!.uid;
+    final now = DateTime.now();
+    await c
+        .read(diaryProvider.notifier)
+        .save(
+          DiaryEntry.empty(uid).copyWith(
+            quote: 'Simplify, simplify.',
+            body: 'Too many plans.',
+            linkedBookId: 'walden',
+            linkedBookTitle: 'Walden',
+            createdAt: DateTime(
+              now.year,
+              now.month,
+              now.day - daysAgo,
+            ).toIso8601String(),
+          ),
+        );
+    return (await c.read(diaryProvider.future)).single;
+  }
+
+  for (final (name, size, scale) in [
+    ('small phone with large text', const Size(360, 640), 1.6),
+    ('desktop', const Size(1280, 800), 1.0),
+  ]) {
+    testWidgets('a saved quote comes back on a $name', (tester) async {
+      final c = await launch(
+        tester,
+        size: size,
+        textScale: scale,
+        stored: returning,
+      );
+      await saveQuote(c);
+      await settle(tester);
+      Future<void> tapText(String text) async {
+        final target = find.text(text).hitTestable();
+        if (target.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            find.text(text),
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(find.text(text));
+          await tester.pump();
+        }
+        await tester.tap(find.text(text));
+        await settle(tester);
+      }
+
+      await tapText('Look back');
+      expect(find.text('Simplify, simplify.'), findsOneWidget);
+      expect(find.text('Too many plans.'), findsNothing);
+      await tapText('Reveal');
+      expect(find.text('Too many plans.'), findsOneWidget);
+      await tapText('I remembered');
+      expect(find.text('All done'), findsOneWidget);
+      await tapText('Done');
+      expect(find.text('Look back'), findsNothing);
+
+      final after = (await c.read(diaryProvider.future)).single;
+      expect(after.recallStep, 1);
+      expect(after.body, 'Too many plans.');
+      c.read(routerProvider).go(Routes.journal);
+      await settle(tester);
+      expect(find.text('Your next quote comes back in 7 days'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a quote saved today can be practised or stopped', (
+    tester,
+  ) async {
+    final c = await launch(tester, size: phone, stored: returning);
+    await saveQuote(c, daysAgo: 0);
+    await settle(tester);
+    expect(find.text('Look back'), findsNothing);
+    c.read(routerProvider).go(Routes.journal);
+    await settle(tester);
+    await tester.tap(find.text('Practise now'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    await tester.tap(find.text('Stop showing this quote'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('Practise now'), findsNothing);
+    expect((await c.read(diaryProvider.future)).single.recalls, isFalse);
+  });
+
   final screens = {
     Routes.home: 'Finish one this weekend',
     Routes.discover: '12 books',
     Routes.library: 'Nothing on the go',
     Routes.journal: 'Write an entry',
     Routes.journalNew: 'New entry',
+    Routes.recall: 'No quotes to look back on',
     Routes.profile: 'Appearance',
     Routes.book('walden'): 'Henry David Thoreau',
     Routes.read('the-yellow-wallpaper'): 'The Yellow Wallpaper',

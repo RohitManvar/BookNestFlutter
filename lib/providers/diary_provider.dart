@@ -21,6 +21,11 @@ class DiaryNotifier extends AsyncNotifier<List<DiaryEntry>> {
     ref.invalidateSelf();
   }
 
+  Future<void> saveRecall(DiaryEntry entry) async {
+    await _repo.saveRecall(entry);
+    ref.invalidateSelf();
+  }
+
   Future<void> delete(DiaryEntry entry) async {
     await _repo.delete(entry.userId, entry.id);
     ref.invalidateSelf();

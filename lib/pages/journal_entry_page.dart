@@ -5,6 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_theme.dart';
 import '../core/router.dart';
+import '../models/recall.dart';
 import '../providers/book_provider.dart';
 import '../providers/diary_provider.dart';
 import '../providers/library_provider.dart';
@@ -103,7 +104,12 @@ class _EditorState extends ConsumerState<_Editor> {
     try {
       await ref.read(diaryProvider.notifier).save(_draft);
       if (!mounted) return;
-      toast(context, 'Saved to your journal.');
+      toast(
+        context,
+        _isNew && _quote.text.trim().isNotEmpty
+            ? 'Saved. This quote will come back in ${Recall.steps.first} days.'
+            : 'Saved to your journal.',
+      );
       _close();
     } catch (_) {
       if (!mounted) return;

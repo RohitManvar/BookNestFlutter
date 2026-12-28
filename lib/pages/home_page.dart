@@ -7,11 +7,13 @@ import '../app_theme.dart';
 import '../core/format.dart';
 import '../core/router.dart';
 import '../providers/book_provider.dart';
+import '../providers/diary_provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/common.dart';
+import '../widgets/recall_card.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -30,6 +32,7 @@ class HomePage extends ConsumerWidget {
               Notice.offline(onRetry: () => ref.invalidate(booksProvider)),
           data: (all) => RefreshIndicator(
             onRefresh: () async {
+              ref.invalidate(diaryProvider);
               await ref.read(userDataProvider.notifier).refresh();
               return ref.refresh(booksProvider.future).then((_) {});
             },
@@ -116,7 +119,14 @@ class HomePage extends ConsumerWidget {
                 children: [hero, const SizedBox(height: 14), const _Goal()],
               ),
       ),
-      const SizedBox(height: 36),
+      Padding(
+        padding: EdgeInsets.fromLTRB(pad, 14, pad, 0),
+        child: RecallCard(
+          ref.watch(diaryProvider).value ?? const [],
+          onlyReady: true,
+        ),
+      ),
+      const SizedBox(height: 22),
       if (reading.length > 1) ...[
         Shelf(
           title: 'Also reading',

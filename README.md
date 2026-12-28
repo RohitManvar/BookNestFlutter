@@ -14,6 +14,7 @@ It runs two ways from one codebase: with Firebase (accounts, sync, reviews), or 
 
 - **Reader**: text that reflows, four page colours, three typefaces, adjustable size and spacing, contents, bookmarks, and time left in the chapter. PDF books open in a separate reader.
 - **Journal**: select a passage and save it with your thoughts, a mood and the book it came from.
+- **Look back**: saved quotes return after 2, 7, 21, 60 and 180 days. Recall the book, reveal the answer, and say whether you remembered it.
 - **Progress**: your place in every book, a daily goal, streaks, and minutes per day. Time only counts while you are turning pages.
 - **Discover**: search by title, author or theme, filter by genre, sort by length or age.
 - **Library**: Reading, Saved and Finished shelves.

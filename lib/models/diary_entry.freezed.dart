@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DiaryEntry {
 
- String get id; String get userId; String get title; String get body; String get createdAt; String get updatedAt; DiaryMood get mood; String? get linkedBookId; String? get linkedBookTitle; int? get linkedPageNumber; String? get quote;
+ String get id; String get userId; String get title; String get body; String get createdAt; String get updatedAt; DiaryMood get mood; String? get linkedBookId; String? get linkedBookTitle; int? get linkedPageNumber; String? get quote;/// How many times the quote has been remembered, and the day (yyyy-MM-dd)
+/// it next comes back. See `recall.dart`.
+ int get recallStep; String? get recallDue;
 /// Create a copy of DiaryEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +30,16 @@ $DiaryEntryCopyWith<DiaryEntry> get copyWith => _$DiaryEntryCopyWithImpl<DiaryEn
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiaryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.title, title) || other.title == title)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mood, mood) || other.mood == mood)&&(identical(other.linkedBookId, linkedBookId) || other.linkedBookId == linkedBookId)&&(identical(other.linkedBookTitle, linkedBookTitle) || other.linkedBookTitle == linkedBookTitle)&&(identical(other.linkedPageNumber, linkedPageNumber) || other.linkedPageNumber == linkedPageNumber)&&(identical(other.quote, quote) || other.quote == quote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiaryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.title, title) || other.title == title)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mood, mood) || other.mood == mood)&&(identical(other.linkedBookId, linkedBookId) || other.linkedBookId == linkedBookId)&&(identical(other.linkedBookTitle, linkedBookTitle) || other.linkedBookTitle == linkedBookTitle)&&(identical(other.linkedPageNumber, linkedPageNumber) || other.linkedPageNumber == linkedPageNumber)&&(identical(other.quote, quote) || other.quote == quote)&&(identical(other.recallStep, recallStep) || other.recallStep == recallStep)&&(identical(other.recallDue, recallDue) || other.recallDue == recallDue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,title,body,createdAt,updatedAt,mood,linkedBookId,linkedBookTitle,linkedPageNumber,quote);
+int get hashCode => Object.hash(runtimeType,id,userId,title,body,createdAt,updatedAt,mood,linkedBookId,linkedBookTitle,linkedPageNumber,quote,recallStep,recallDue);
 
 @override
 String toString() {
-  return 'DiaryEntry(id: $id, userId: $userId, title: $title, body: $body, createdAt: $createdAt, updatedAt: $updatedAt, mood: $mood, linkedBookId: $linkedBookId, linkedBookTitle: $linkedBookTitle, linkedPageNumber: $linkedPageNumber, quote: $quote)';
+  return 'DiaryEntry(id: $id, userId: $userId, title: $title, body: $body, createdAt: $createdAt, updatedAt: $updatedAt, mood: $mood, linkedBookId: $linkedBookId, linkedBookTitle: $linkedBookTitle, linkedPageNumber: $linkedPageNumber, quote: $quote, recallStep: $recallStep, recallDue: $recallDue)';
 }
 
 
@@ -48,7 +50,7 @@ abstract mixin class $DiaryEntryCopyWith<$Res>  {
   factory $DiaryEntryCopyWith(DiaryEntry value, $Res Function(DiaryEntry) _then) = _$DiaryEntryCopyWithImpl;
 @useResult
 $Res call({
- String id, String userId, String title, String body, String createdAt, String updatedAt, DiaryMood mood, String? linkedBookId, String? linkedBookTitle, int? linkedPageNumber, String? quote
+ String id, String userId, String title, String body, String createdAt, String updatedAt, DiaryMood mood, String? linkedBookId, String? linkedBookTitle, int? linkedPageNumber, String? quote, int recallStep, String? recallDue
 });
 
 
@@ -65,7 +67,7 @@ class _$DiaryEntryCopyWithImpl<$Res>
 
 /// Create a copy of DiaryEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? title = null,Object? body = null,Object? createdAt = null,Object? updatedAt = null,Object? mood = null,Object? linkedBookId = freezed,Object? linkedBookTitle = freezed,Object? linkedPageNumber = freezed,Object? quote = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? title = null,Object? body = null,Object? createdAt = null,Object? updatedAt = null,Object? mood = null,Object? linkedBookId = freezed,Object? linkedBookTitle = freezed,Object? linkedPageNumber = freezed,Object? quote = freezed,Object? recallStep = null,Object? recallDue = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -78,6 +80,8 @@ as DiaryMood,linkedBookId: freezed == linkedBookId ? _self.linkedBookId : linked
 as String?,linkedBookTitle: freezed == linkedBookTitle ? _self.linkedBookTitle : linkedBookTitle // ignore: cast_nullable_to_non_nullable
 as String?,linkedPageNumber: freezed == linkedPageNumber ? _self.linkedPageNumber : linkedPageNumber // ignore: cast_nullable_to_non_nullable
 as int?,quote: freezed == quote ? _self.quote : quote // ignore: cast_nullable_to_non_nullable
+as String?,recallStep: null == recallStep ? _self.recallStep : recallStep // ignore: cast_nullable_to_non_nullable
+as int,recallDue: freezed == recallDue ? _self.recallDue : recallDue // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -163,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote,  int recallStep,  String? recallDue)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DiaryEntry() when $default != null:
-return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote);case _:
+return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote,_that.recallStep,_that.recallDue);case _:
   return orElse();
 
 }
@@ -184,10 +188,10 @@ return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote,  int recallStep,  String? recallDue)  $default,) {final _that = this;
 switch (_that) {
 case _DiaryEntry():
-return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote);case _:
+return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote,_that.recallStep,_that.recallDue);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +208,10 @@ return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String title,  String body,  String createdAt,  String updatedAt,  DiaryMood mood,  String? linkedBookId,  String? linkedBookTitle,  int? linkedPageNumber,  String? quote,  int recallStep,  String? recallDue)?  $default,) {final _that = this;
 switch (_that) {
 case _DiaryEntry() when $default != null:
-return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote);case _:
+return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_that.updatedAt,_that.mood,_that.linkedBookId,_that.linkedBookTitle,_that.linkedPageNumber,_that.quote,_that.recallStep,_that.recallDue);case _:
   return null;
 
 }
@@ -219,7 +223,7 @@ return $default(_that.id,_that.userId,_that.title,_that.body,_that.createdAt,_th
 @JsonSerializable()
 
 class _DiaryEntry implements DiaryEntry {
-  const _DiaryEntry({required this.id, required this.userId, required this.title, required this.body, required this.createdAt, required this.updatedAt, this.mood = DiaryMood.calm, this.linkedBookId, this.linkedBookTitle, this.linkedPageNumber, this.quote});
+  const _DiaryEntry({required this.id, required this.userId, required this.title, required this.body, required this.createdAt, required this.updatedAt, this.mood = DiaryMood.calm, this.linkedBookId, this.linkedBookTitle, this.linkedPageNumber, this.quote, this.recallStep = 0, this.recallDue});
   factory _DiaryEntry.fromJson(Map<String, dynamic> json) => _$DiaryEntryFromJson(json);
 
 @override final  String id;
@@ -233,6 +237,10 @@ class _DiaryEntry implements DiaryEntry {
 @override final  String? linkedBookTitle;
 @override final  int? linkedPageNumber;
 @override final  String? quote;
+/// How many times the quote has been remembered, and the day (yyyy-MM-dd)
+/// it next comes back. See `recall.dart`.
+@override@JsonKey() final  int recallStep;
+@override final  String? recallDue;
 
 /// Create a copy of DiaryEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -247,16 +255,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DiaryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.title, title) || other.title == title)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mood, mood) || other.mood == mood)&&(identical(other.linkedBookId, linkedBookId) || other.linkedBookId == linkedBookId)&&(identical(other.linkedBookTitle, linkedBookTitle) || other.linkedBookTitle == linkedBookTitle)&&(identical(other.linkedPageNumber, linkedPageNumber) || other.linkedPageNumber == linkedPageNumber)&&(identical(other.quote, quote) || other.quote == quote));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DiaryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.title, title) || other.title == title)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.mood, mood) || other.mood == mood)&&(identical(other.linkedBookId, linkedBookId) || other.linkedBookId == linkedBookId)&&(identical(other.linkedBookTitle, linkedBookTitle) || other.linkedBookTitle == linkedBookTitle)&&(identical(other.linkedPageNumber, linkedPageNumber) || other.linkedPageNumber == linkedPageNumber)&&(identical(other.quote, quote) || other.quote == quote)&&(identical(other.recallStep, recallStep) || other.recallStep == recallStep)&&(identical(other.recallDue, recallDue) || other.recallDue == recallDue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,title,body,createdAt,updatedAt,mood,linkedBookId,linkedBookTitle,linkedPageNumber,quote);
+int get hashCode => Object.hash(runtimeType,id,userId,title,body,createdAt,updatedAt,mood,linkedBookId,linkedBookTitle,linkedPageNumber,quote,recallStep,recallDue);
 
 @override
 String toString() {
-  return 'DiaryEntry(id: $id, userId: $userId, title: $title, body: $body, createdAt: $createdAt, updatedAt: $updatedAt, mood: $mood, linkedBookId: $linkedBookId, linkedBookTitle: $linkedBookTitle, linkedPageNumber: $linkedPageNumber, quote: $quote)';
+  return 'DiaryEntry(id: $id, userId: $userId, title: $title, body: $body, createdAt: $createdAt, updatedAt: $updatedAt, mood: $mood, linkedBookId: $linkedBookId, linkedBookTitle: $linkedBookTitle, linkedPageNumber: $linkedPageNumber, quote: $quote, recallStep: $recallStep, recallDue: $recallDue)';
 }
 
 
@@ -267,7 +275,7 @@ abstract mixin class _$DiaryEntryCopyWith<$Res> implements $DiaryEntryCopyWith<$
   factory _$DiaryEntryCopyWith(_DiaryEntry value, $Res Function(_DiaryEntry) _then) = __$DiaryEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String userId, String title, String body, String createdAt, String updatedAt, DiaryMood mood, String? linkedBookId, String? linkedBookTitle, int? linkedPageNumber, String? quote
+ String id, String userId, String title, String body, String createdAt, String updatedAt, DiaryMood mood, String? linkedBookId, String? linkedBookTitle, int? linkedPageNumber, String? quote, int recallStep, String? recallDue
 });
 
 
@@ -284,7 +292,7 @@ class __$DiaryEntryCopyWithImpl<$Res>
 
 /// Create a copy of DiaryEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? title = null,Object? body = null,Object? createdAt = null,Object? updatedAt = null,Object? mood = null,Object? linkedBookId = freezed,Object? linkedBookTitle = freezed,Object? linkedPageNumber = freezed,Object? quote = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? title = null,Object? body = null,Object? createdAt = null,Object? updatedAt = null,Object? mood = null,Object? linkedBookId = freezed,Object? linkedBookTitle = freezed,Object? linkedPageNumber = freezed,Object? quote = freezed,Object? recallStep = null,Object? recallDue = freezed,}) {
   return _then(_DiaryEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -297,6 +305,8 @@ as DiaryMood,linkedBookId: freezed == linkedBookId ? _self.linkedBookId : linked
 as String?,linkedBookTitle: freezed == linkedBookTitle ? _self.linkedBookTitle : linkedBookTitle // ignore: cast_nullable_to_non_nullable
 as String?,linkedPageNumber: freezed == linkedPageNumber ? _self.linkedPageNumber : linkedPageNumber // ignore: cast_nullable_to_non_nullable
 as int?,quote: freezed == quote ? _self.quote : quote // ignore: cast_nullable_to_non_nullable
+as String?,recallStep: null == recallStep ? _self.recallStep : recallStep // ignore: cast_nullable_to_non_nullable
+as int,recallDue: freezed == recallDue ? _self.recallDue : recallDue // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

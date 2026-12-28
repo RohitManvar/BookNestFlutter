@@ -15,6 +15,7 @@ import '../pages/journal_page.dart';
 import '../pages/library_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/reader_page.dart';
+import '../pages/recall_page.dart';
 import '../pages/shell.dart';
 import '../providers/settings_provider.dart';
 import '../repositories/auth_repository.dart';
@@ -32,6 +33,7 @@ class Routes {
   static const library = '/library';
   static const journal = '/journal';
   static const journalNew = '/journal/new';
+  static const recall = '/journal/recall';
   static const profile = '/profile';
   static String book(String id) => '/book/$id';
   static String read(String id) => '/read/$id';
@@ -109,12 +111,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),
       ),
-      // Declared before the shell so "/journal/new" is not read as a tab.
+      // Declared before the shell so these are not read as a tab, and before
+      // "/journal/:id" so they are not read as an entry.
       GoRoute(
         path: Routes.journalNew,
         builder: (_, state) =>
             JournalEntryPage(draft: state.extra as DiaryEntry?),
       ),
+      GoRoute(path: Routes.recall, builder: (_, _) => const RecallPage()),
       GoRoute(
         path: '/journal/:id',
         builder: (_, state) => JournalEntryPage(id: state.pathParameters['id']),

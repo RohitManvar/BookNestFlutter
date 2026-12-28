@@ -33,6 +33,12 @@ class DiaryRepository {
     return id;
   }
 
+  /// Saves only when the quote comes back, leaving what was written alone.
+  Future<void> saveRecall(DiaryEntry entry) => _db.update(
+    'diary/${entry.userId}/${entry.id}',
+    {'recallStep': entry.recallStep, 'recallDue': entry.recallDue},
+  );
+
   Future<void> delete(String userId, String entryId) =>
       _db.remove('diary/$userId/$entryId');
 

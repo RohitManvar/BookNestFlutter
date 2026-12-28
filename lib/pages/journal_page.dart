@@ -10,6 +10,7 @@ import '../providers/book_provider.dart';
 import '../providers/diary_provider.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/common.dart';
+import '../widgets/recall_card.dart';
 
 class JournalPage extends ConsumerWidget {
   const JournalPage({super.key});
@@ -63,7 +64,7 @@ class JournalPage extends ConsumerWidget {
                         onAction: write,
                       ),
                     ]
-                  : [for (final e in list) _Entry(e)],
+                  : [RecallCard(list), for (final e in list) _Entry(e)],
             ),
           ],
         ),
