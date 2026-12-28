@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -25,6 +27,10 @@ double gutter(BuildContext context, {double max = 1040}) {
   final base = context.isWide ? 40.0 : 20.0;
   return width > max + base * 2 ? (width - max) / 2 : base;
 }
+
+/// Space below scrolling content, clearing the tab bar it runs under.
+double pageEnd(BuildContext context) =>
+    32 + MediaQuery.paddingOf(context).bottom;
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.trailing});
@@ -109,29 +115,38 @@ double captionHeight(BuildContext context) =>
     12 + MediaQuery.textScalerOf(context).scale(13) * 1.5;
 
 /// A cover that opens the book, with an optional caption underneath.
-class BookTile extends ConsumerWidget {
+class BookTile extends ConsumerStatefulWidget {
   const BookTile(this.book, {super.key, required this.width, this.caption});
   final Book book;
   final double width;
   final String? caption;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookTile> createState() => _BookTileState();
+}
+
+class _BookTileState extends ConsumerState<BookTile> {
+  /// A book can be on several shelves at once, so each tile needs its own.
+  late final _tag = 'tile-${identityHashCode(this)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final BookTile(:book, :width, :caption) = widget;
     final saved = ref.watch(
       userDataProvider.select((s) => s.favorites.contains(book.id)),
     );
     return SizedBox(
       width: width,
-      child: _Lift(
-        onTap: () => context.push(Routes.book(book.id)),
+      child: Pressable(
+        onTap: () => context.push(Routes.book(book.id), extra: _tag),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BookCover(book, width: width, saved: saved),
+            BookCover(book, width: width, saved: saved, tag: _tag),
             if (caption != null) ...[
               const SizedBox(height: 10),
               Text(
-                caption!,
+                caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.bodySmall,
@@ -144,17 +159,18 @@ class BookTile extends ConsumerWidget {
   }
 }
 
-/// Raises its child slightly on hover and focus.
-class _Lift extends StatefulWidget {
-  const _Lift({required this.onTap, required this.child});
+/// Gives under a finger and springs back, and lifts slightly under a mouse.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.onTap, required this.child});
   final VoidCallback onTap;
   final Widget child;
 
   @override
-  State<_Lift> createState() => _LiftState();
+  State<Pressable> createState() => _PressableState();
 }
 
-class _LiftState extends State<_Lift> {
+class _PressableState extends State<Pressable> {
+  bool _down = false;
   bool _raised = false;
 
   @override
@@ -162,19 +178,76 @@ class _LiftState extends State<_Lift> {
     final still = MediaQuery.disableAnimationsOf(context);
     return InkWell(
       onTap: widget.onTap,
+      onHighlightChanged: (v) => setState(() => _down = v),
       onHover: (v) => setState(() => _raised = v),
       onFocusChange: (v) => setState(() => _raised = v),
       hoverColor: Colors.transparent,
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
-      child: AnimatedSlide(
-        offset: Offset(0, _raised && !still ? -.015 : 0),
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
+      child: AnimatedScale(
+        scale: still
+            ? 1
+            : _down
+            ? .96
+            : _raised
+            ? 1.02
+            : 1,
+        duration: Duration(milliseconds: _down ? 110 : 340),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
         child: widget.child,
       ),
     );
   }
+}
+
+/// A row of options with a thumb that slides to the chosen one.
+class Segments<T extends Object> extends StatelessWidget {
+  const Segments({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.fontFor,
+  });
+  final Map<T, String> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  /// Sets each label in its own typeface.
+  final String Function(T)? fontFor;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: CupertinoSlidingSegmentedControl<T>(
+      groupValue: options.containsKey(selected) ? selected : null,
+      backgroundColor: context.scheme.surfaceContainerHighest,
+      thumbColor: context.theme.brightness == Brightness.light
+          ? Colors.white
+          : context.scheme.outline,
+      padding: const EdgeInsets.all(3),
+      onValueChanged: (v) {
+        if (v == null || v == selected) return;
+        HapticFeedback.selectionClick();
+        onChanged(v);
+      },
+      children: {
+        for (final MapEntry(key: value, value: label) in options.entries)
+          value: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: context.text.labelMedium!.copyWith(
+                  fontFamily: fontFor?.call(value),
+                ),
+              ),
+            ),
+          ),
+      },
+    ),
+  );
 }
 
 /// A titled, horizontally scrolling row of covers.

@@ -30,18 +30,14 @@ class DownloadService {
     required Function(int received, int total) onReceiveProgress,
   }) async {
     final savePath = await getLocalPdfPath(bookId);
-    
+
     // If it already exists, delete it to ensure a fresh download
     final file = File(savePath);
     if (await file.exists()) {
       await file.delete();
     }
 
-    await _dio.download(
-      url,
-      savePath,
-      onReceiveProgress: onReceiveProgress,
-    );
+    await _dio.download(url, savePath, onReceiveProgress: onReceiveProgress);
 
     return savePath;
   }

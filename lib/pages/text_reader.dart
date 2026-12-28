@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -19,10 +21,12 @@ import '../repositories/auth_repository.dart';
 import '../repositories/user_repository.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/common.dart';
+import '../widgets/pager.dart';
 import '../widgets/reviews.dart';
 import 'reader_page.dart';
 
-/// Reflowable reader: one scrolling page per chapter.
+/// Reflowable reader. Chapters are either split into pages that turn, or
+/// scroll as one long page each.
 class TextReader extends ConsumerStatefulWidget {
   const TextReader({super.key, required this.book, this.startChapter});
   final Book book;
@@ -45,6 +49,12 @@ class _TextReaderState extends ConsumerState<TextReader>
   bool _controls = true;
   List<Bookmark> _bookmarks = const [];
   Offset? _tapStart;
+  bool _hadSelection = false;
+
+  /// Null while scrolling rather than turning pages.
+  Pager? _pager;
+  var _pages = GlobalKey<PagedChapterState>();
+  DateTime _lastWheel = DateTime(0);
 
   String? get _uid => ref.read(authStateProvider).value?.uid;
 
@@ -105,7 +115,11 @@ class _TextReaderState extends ConsumerState<TextReader>
   void _onScroll() {
     final p = _scroll.position;
     if (p.maxScrollExtent <= 0) return;
-    _position.value = (p.pixels / p.maxScrollExtent).clamp(0.0, 1.0);
+    _moved((p.pixels / p.maxScrollExtent).clamp(0.0, 1.0));
+  }
+
+  void _moved(double position) {
+    _position.value = position;
     recordActivity();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 600), _save);
@@ -128,11 +142,49 @@ class _TextReaderState extends ConsumerState<TextReader>
     setState(() {
       _chapter = chapter;
       _controls = true;
+      _pages = GlobalKey();
     });
     _selection.value = '';
     _position.value = offset;
     _restore(offset);
     _save();
+  }
+
+  /// The reader turned a page into the next or previous chapter.
+  void _crossed(int chapter, double position) {
+    if (!mounted) return;
+    setState(() {
+      _chapter = chapter;
+      _pages = GlobalKey();
+    });
+    _moved(position);
+  }
+
+  void _turn(int by) {
+    if (_pager == null) return _goTo(_chapter + by);
+    _selection.value = '';
+    if (_controls) setState(() => _controls = false);
+    _pages.currentState?.turn(by);
+  }
+
+  /// One page per turn of the wheel, however fine-grained its events are.
+  void _onWheel(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || _pager == null) return;
+    final now = DateTime.now();
+    final d = e.scrollDelta;
+    if (d.dy.abs() < 4 || d.dy.abs() < d.dx.abs()) return;
+    final quiet = now.difference(_lastWheel).inMilliseconds > 180;
+    _lastWheel = now;
+    if (quiet) _turn(d.dy > 0 ? 1 : -1);
+  }
+
+  void _onTap(Offset at) {
+    final x = at.dx / MediaQuery.sizeOf(context).width;
+    if (_pager == null || (x > .28 && x < .72)) {
+      setState(() => _controls = !_controls);
+    } else if (!(_pages.currentState?.atEnd ?? false) || x < .5) {
+      _turn(x < .5 ? -1 : 1);
+    }
   }
 
   Future<void> _finish() async {
@@ -184,6 +236,17 @@ class _TextReaderState extends ConsumerState<TextReader>
 
   /// A bookmark on the part of the chapter currently on screen.
   Bookmark? _bookmarkHere(double position) {
+    final pager = _pager;
+    if (pager != null) {
+      final view = pager.viewAt(_chapter, position);
+      return _bookmarks
+          .where(
+            (b) =>
+                b.chapter == _chapter &&
+                pager.viewAt(_chapter, b.offset) == view,
+          )
+          .firstOrNull;
+    }
     final p = _scroll.hasClients ? _scroll.position : null;
     // The bar is first built before the page has been laid out.
     final measured =
@@ -209,7 +272,14 @@ class _TextReaderState extends ConsumerState<TextReader>
       if (here != null) {
         await repo.removeBookmark(uid, widget.book.id, here.position);
       } else {
-        final passage = _text!.chapters[_chapter].paragraphAt(_position.value);
+        final pager = _pager;
+        final passage = pager == null
+            ? _text!.chapters[_chapter].paragraphAt(_position.value)
+            : pager
+                  .view(_chapter, pager.viewAt(_chapter, _position.value))
+                  .first
+                  .excerpt;
+        HapticFeedback.lightImpact();
         await repo.addBookmark(
           uid,
           widget.book.id,
@@ -270,7 +340,8 @@ class _TextReaderState extends ConsumerState<TextReader>
     ref.listen(settingsProvider, (a, b) {
       if (a?.fontSize != b.fontSize ||
           a?.lineHeight != b.lineHeight ||
-          a?.font != b.font) {
+          a?.font != b.font ||
+          a?.paged != b.paged) {
         _restore(_position.value);
       }
     });
@@ -287,7 +358,12 @@ class _TextReaderState extends ConsumerState<TextReader>
               : SystemUiOverlayStyle.dark,
           child: Scaffold(
             body: _text != null
-                ? _reader(context, settings)
+                ? LayoutBuilder(
+                    builder: (context, box) {
+                      _layOut(context, settings, box.biggest);
+                      return _reader(context, settings);
+                    },
+                  )
                 : async.hasError
                 ? Notice(
                     icon: LucideIcons.bookX,
@@ -304,13 +380,63 @@ class _TextReaderState extends ConsumerState<TextReader>
     );
   }
 
+  EdgeInsets _pagePadding(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
+    return EdgeInsets.only(top: insets.top + 60, bottom: insets.bottom + 60);
+  }
+
+  /// Works out where pages break for the current size and text settings.
+  void _layOut(BuildContext context, Settings s, Size size) {
+    if (!s.paged) {
+      _pager = null;
+      return;
+    }
+    final padding = _pagePadding(context);
+    final measure = s.fontSize * 33;
+    final side = size.width >= 840 ? 80.0 : 24.0;
+    final room = size.width - side * 2;
+    final columns = room >= s.fontSize * 50 + columnGap ? 2 : 1;
+    final base = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context)
+        ? const TextStyle(fontWeight: FontWeight.bold)
+        : null;
+    final layout = PageLayout(
+      width: math
+          .min(measure, (room - columnGap * (columns - 1)) / columns)
+          .floorToDouble(),
+      height: size.height - padding.vertical,
+      columns: columns,
+      body: base.merge(_bodyStyle(context, s)).merge(bold),
+      title: base.merge(_titleStyle(context, s)).merge(bold),
+      scaler: MediaQuery.textScalerOf(context),
+    );
+    if (_pager?.layout == layout) return;
+    _pager = Pager(_text!, layout);
+    _pages = GlobalKey();
+  }
+
+  TextStyle _bodyStyle(BuildContext context, Settings s) => TextStyle(
+    fontFamily: s.font.family,
+    fontSize: s.fontSize,
+    height: s.lineHeight,
+    color: context.scheme.onSurface,
+  );
+
+  TextStyle _titleStyle(BuildContext context, Settings s) => context
+      .text
+      .headlineMedium!
+      .copyWith(fontFamily: s.font.family, fontSize: s.fontSize * 1.6);
+
   Widget _reader(BuildContext context, Settings settings) {
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-            _goTo(_chapter + 1),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-            _goTo(_chapter - 1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _turn(1),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _turn(-1),
+        if (_pager != null) ...{
+          const SingleActivator(LogicalKeyboardKey.space): () => _turn(1),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () => _turn(1),
+          const SingleActivator(LogicalKeyboardKey.pageUp): () => _turn(-1),
+        },
         const SingleActivator(LogicalKeyboardKey.escape): _leave,
       },
       child: Focus(
@@ -320,7 +446,8 @@ class _TextReaderState extends ConsumerState<TextReader>
             NotificationListener<UserScrollNotification>(
               onNotification: (n) {
                 final show = switch (n.direction.name) {
-                  'forward' => true,
+                  // Swiping pages only ever puts the controls away.
+                  'forward' => _pager == null,
                   'reverse' => false,
                   _ => _controls,
                 };
@@ -330,23 +457,39 @@ class _TextReaderState extends ConsumerState<TextReader>
               // A plain Listener, so taps do not compete with text selection.
               child: Listener(
                 behavior: HitTestBehavior.translucent,
-                onPointerDown: (e) => _tapStart = e.position,
+                onPointerSignal: _onWheel,
+                onPointerDown: (e) {
+                  _tapStart = e.buttons == kSecondaryButton ? null : e.position;
+                  _hadSelection = _selection.value.isNotEmpty;
+                },
                 onPointerUp: (e) {
                   final start = _tapStart;
                   _tapStart = null;
                   if (start == null ||
-                      e.kind != PointerDeviceKind.touch ||
+                      (e.kind != PointerDeviceKind.touch && _pager == null) ||
+                      // This tap only dismisses the selection.
+                      _hadSelection ||
                       _selection.value.isNotEmpty ||
                       (e.position - start).distance > 8) {
                     return;
                   }
-                  setState(() => _controls = !_controls);
+                  // The page view lets go of the finger after this event, which
+                  // would stop a turn already under way.
+                  Future.microtask(() {
+                    if (mounted) _onTap(e.position);
+                  });
                 },
-                child: _page(context, settings),
+                child: _pager == null
+                    ? _page(context, settings)
+                    : _pagedView(context, _pager!),
               ),
             ),
             _Bar(visible: _controls, top: true, child: _topBar(context)),
             _Bar(visible: _controls, top: false, child: _bottomBar(context)),
+            if (_pager != null && context.isWide) ...[
+              _arrow(context, -1),
+              _arrow(context, 1),
+            ],
             _quoteButton(),
           ],
         ),
@@ -354,15 +497,57 @@ class _TextReaderState extends ConsumerState<TextReader>
     );
   }
 
+  Widget _pagedView(BuildContext context, Pager pager) => PagedChapter(
+    key: _pages,
+    pager: pager,
+    chapter: _chapter,
+    position: _position.value,
+    padding: _pagePadding(context),
+    onMoved: (p) {
+      _selection.value = '';
+      _moved(p);
+    },
+    onChapter: _crossed,
+    onSelected: (text) => _selection.value = text,
+    end: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          children: [
+            BookCover(widget.book, width: 150),
+            const SizedBox(height: 32),
+            Text('The end', style: context.text.headlineMedium),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _finish, child: const Text('Finish book')),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// Mouse readers have no edge to swipe from.
+  Widget _arrow(BuildContext context, int by) => Positioned(
+    top: 0,
+    bottom: 0,
+    left: by < 0 ? 16 : null,
+    right: by > 0 ? 16 : null,
+    child: Center(
+      child: IconButton(
+        tooltip: by < 0 ? 'Previous page' : 'Next page',
+        onPressed: () => _turn(by),
+        color: context.colors.muted,
+        icon: Icon(
+          by < 0 ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+          size: 26,
+        ),
+      ),
+    ),
+  );
+
   Widget _page(BuildContext context, Settings s) {
     final chapter = _text!.chapters[_chapter];
     final last = _chapter == _text!.chapters.length - 1;
-    final body = TextStyle(
-      fontFamily: s.font.family,
-      fontSize: s.fontSize,
-      height: s.lineHeight,
-      color: context.scheme.onSurface,
-    );
+    final body = _bodyStyle(context, s);
     final insets = MediaQuery.paddingOf(context);
     return Scrollbar(
       controller: _scroll,
@@ -393,10 +578,7 @@ class _TextReaderState extends ConsumerState<TextReader>
                         header: true,
                         child: Text(
                           chapter.title,
-                          style: context.text.headlineMedium!.copyWith(
-                            fontFamily: s.font.family,
-                            fontSize: s.fontSize * 1.6,
-                          ),
+                          style: _titleStyle(context, s),
                         ),
                       ),
                       SizedBox(height: s.fontSize * 1.6),
@@ -489,6 +671,15 @@ class _TextReaderState extends ConsumerState<TextReader>
         final minutes = (chapters[_chapter].length * (1 - position) / 1300)
             .ceil();
         final fraction = _text!.fractionAt(_chapter, position);
+        final pager = _pager;
+        final pagesLeft = pager == null
+            ? 0
+            : pager.views(_chapter) - 1 - pager.viewAt(_chapter, position);
+        final left = pager == null
+            ? '${duration(minutes)} left in chapter'
+            : pagesLeft == 0
+            ? 'Last page of the chapter'
+            : '${count(pagesLeft, 'page')} left in chapter';
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -506,8 +697,7 @@ class _TextReaderState extends ConsumerState<TextReader>
                 ),
                 Expanded(
                   child: Text(
-                    '${(fraction * 100).round()}% · '
-                    '${duration(minutes)} left in chapter',
+                    '${(fraction * 100).round()}% · $left',
                     textAlign: TextAlign.center,
                     style: context.text.bodySmall!.copyWith(
                       color: context.colors.muted,
@@ -639,7 +829,6 @@ class _Bar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = BorderSide(color: context.colors.line);
     return Positioned(
       top: top ? 0 : null,
       bottom: top ? null : 0,
@@ -649,24 +838,25 @@ class _Bar extends StatelessWidget {
         offset: visible ? Offset.zero : Offset(0, top ? -1 : 1),
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
+            : const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
         child: ExcludeFocus(
           excluding: !visible,
-          child: Material(
-            color: context.scheme.surface,
-            shape: Border(
-              top: top ? BorderSide.none : line,
-              bottom: top ? line : BorderSide.none,
-            ),
-            child: SafeArea(
-              top: top,
-              bottom: !top,
-              child: Padding(
-                padding: top
-                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
-                    : EdgeInsets.zero,
-                child: child,
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Material(
+                color: context.scheme.surface.withValues(alpha: .86),
+                child: SafeArea(
+                  top: top,
+                  bottom: !top,
+                  child: Padding(
+                    padding: top
+                        ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
+                        : EdgeInsets.zero,
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ),
@@ -745,21 +935,11 @@ class _TextSettings extends ConsumerWidget {
               ],
             ),
             label('Typeface'),
-            SegmentedButton<ReaderFont>(
-              showSelectedIcon: false,
-              segments: [
-                for (final f in ReaderFont.values)
-                  ButtonSegment(
-                    value: f,
-                    label: Text(
-                      f.label,
-                      style: TextStyle(fontFamily: f.family),
-                    ),
-                  ),
-              ],
-              selected: {s.font},
-              onSelectionChanged: (v) =>
-                  notifier.update((s) => s.copyWith(font: v.first)),
+            Segments(
+              options: {for (final f in ReaderFont.values) f: f.label},
+              fontFor: (f) => f.family,
+              selected: s.font,
+              onChanged: (v) => notifier.update((s) => s.copyWith(font: v)),
             ),
             label('Text size'),
             Slider(
@@ -771,16 +951,17 @@ class _TextSettings extends ConsumerWidget {
               onChanged: (v) => notifier.update((s) => s.copyWith(fontSize: v)),
             ),
             label('Line spacing'),
-            SegmentedButton<double>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 1.4, label: Text('Tight')),
-                ButtonSegment(value: 1.6, label: Text('Normal')),
-                ButtonSegment(value: 1.9, label: Text('Loose')),
-              ],
-              selected: {s.lineHeight},
-              onSelectionChanged: (v) =>
-                  notifier.update((s) => s.copyWith(lineHeight: v.first)),
+            Segments(
+              options: {1.4: 'Tight', 1.6: 'Normal', 1.9: 'Loose'},
+              selected: s.lineHeight,
+              onChanged: (v) =>
+                  notifier.update((s) => s.copyWith(lineHeight: v)),
+            ),
+            label('Movement'),
+            Segments(
+              options: const {true: 'Turn pages', false: 'Scroll'},
+              selected: s.paged,
+              onChanged: (v) => notifier.update((s) => s.copyWith(paged: v)),
             ),
           ],
         ),

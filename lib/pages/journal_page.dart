@@ -25,7 +25,7 @@ class JournalPage extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(pad, 20, pad, 32),
+          padding: EdgeInsets.fromLTRB(pad, 20, pad, pageEnd(context)),
           children: [
             Row(
               children: [
@@ -40,7 +40,7 @@ class JournalPage extends ConsumerWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             ...entries.when(
               skipLoadingOnReload: true,
               loading: () => const [
@@ -85,10 +85,7 @@ class _Entry extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
         color: context.scheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: context.colors.line),
-        ),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push(Routes.journalEntry(entry.id)),

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -31,6 +33,7 @@ class BookCover extends StatelessWidget {
     super.key,
     required this.width,
     this.saved = false,
+    this.tag,
   });
 
   final Book book;
@@ -39,8 +42,21 @@ class BookCover extends StatelessWidget {
   /// Hangs a bookmark ribbon from the top edge.
   final bool saved;
 
+  /// Lets the cover travel to the next screen showing the same tag.
+  final String? tag;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => tag == null
+      ? _cover(context)
+      : Hero(
+          tag: tag!,
+          child: Material(
+            type: MaterialType.transparency,
+            child: _cover(context),
+          ),
+        );
+
+  Widget _cover(BuildContext context) {
     final height = width * 1.5;
     final hasUrl = book.coverAsset == null && book.coverUrl.isNotEmpty;
     return Semantics(
@@ -157,6 +173,44 @@ class BookCover extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cover painting, blurred and tinted until only its light is left. Dark
+/// enough for white text.
+class CoverGlow extends StatelessWidget {
+  const CoverGlow(this.book, {super.key});
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = bookTint(book);
+    return RepaintBoundary(
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: tint),
+            if (book.coverAsset != null)
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(
+                  sigmaX: 36,
+                  sigmaY: 36,
+                  tileMode: TileMode.mirror,
+                ),
+                child: Image.asset(
+                  book.coverAsset!,
+                  // Detail is about to be blurred away.
+                  cacheWidth: 64,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ColoredBox(color: tint.withValues(alpha: .74)),
+          ],
         ),
       ),
     );

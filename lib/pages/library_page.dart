@@ -55,18 +55,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(pad, 20, pad, 32),
+          padding: EdgeInsets.fromLTRB(pad, 20, pad, pageEnd(context)),
           children: [
             Text('Library', style: context.text.headlineMedium),
             const SizedBox(height: 16),
-            SegmentedButton<_Tab>(
-              showSelectedIcon: false,
-              segments: [
-                for (final t in _Tab.values)
-                  ButtonSegment(value: t, label: Text(t.label)),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            Segments(
+              options: {for (final t in _Tab.values) t: t.label},
+              selected: _tab,
+              onChanged: (t) => setState(() => _tab = t),
             ),
             const SizedBox(height: 12),
             if (user.failed || (async.hasError && byId.isEmpty))
@@ -122,14 +118,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final p = user.progress[book.id];
     final notifier = ref.read(userDataProvider.notifier);
     final finished = user.completed.contains(book.id);
-    return InkWell(
-      onTap: () => context.push(Routes.book(book.id)),
-      borderRadius: BorderRadius.circular(AppTheme.radius),
+    final tag = 'library-${book.id}';
+    return Pressable(
+      key: ValueKey(book.id),
+      onTap: () => context.push(Routes.book(book.id), extra: tag),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            BookCover(book, width: 68, saved: user.favorites.contains(book.id)),
+            BookCover(
+              book,
+              width: 76,
+              saved: user.favorites.contains(book.id),
+              tag: tag,
+            ),
             const SizedBox(width: 18),
             Expanded(
               child: Column(

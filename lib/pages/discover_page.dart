@@ -203,7 +203,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(pad, 4, pad, 32),
+                padding: EdgeInsets.fromLTRB(pad, 4, pad, pageEnd(context)),
                 sliver: SliverLayoutBuilder(
                   builder: (context, box) {
                     const gap = 20.0;

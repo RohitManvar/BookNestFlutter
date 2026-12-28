@@ -23,10 +23,7 @@ class BookText {
 
   factory BookText.fromJson(Map<String, dynamic> json) => BookText([
     for (final c in json['chapters'] as List)
-      Chapter(
-        c['title'] as String,
-        (c['paragraphs'] as List).cast<String>(),
-      ),
+      Chapter(c['title'] as String, (c['paragraphs'] as List).cast<String>()),
   ]);
 
   final List<Chapter> chapters;

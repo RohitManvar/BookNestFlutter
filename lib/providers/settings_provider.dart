@@ -37,6 +37,7 @@ class Settings {
     this.font = ReaderFont.literata,
     this.fontSize = 19,
     this.lineHeight = 1.6,
+    this.paged = true,
   });
 
   final ThemeMode themeMode;
@@ -51,6 +52,9 @@ class Settings {
   final double fontSize;
   final double lineHeight;
 
+  /// Turn pages, rather than scroll through each chapter.
+  final bool paged;
+
   static const minFontSize = 14.0;
   static const maxFontSize = 32.0;
 
@@ -62,6 +66,7 @@ class Settings {
     ReaderFont? font,
     double? fontSize,
     double? lineHeight,
+    bool? paged,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -70,6 +75,7 @@ class Settings {
     font: font ?? this.font,
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
+    paged: paged ?? this.paged,
   );
 }
 
@@ -85,6 +91,7 @@ class SettingsNotifier extends Notifier<Settings> {
   static const _font = 'reader_font';
   static const _size = 'reader_font_size';
   static const _line = 'reader_line_height';
+  static const _paged = 'reader_paged';
 
   @override
   Settings build() {
@@ -97,6 +104,7 @@ class SettingsNotifier extends Notifier<Settings> {
       font: _at(ReaderFont.values, p.getInt(_font)) ?? ReaderFont.literata,
       fontSize: p.getDouble(_size) ?? 19,
       lineHeight: p.getDouble(_line) ?? 1.6,
+      paged: p.getBool(_paged) ?? true,
     );
   }
 
@@ -110,6 +118,7 @@ class SettingsNotifier extends Notifier<Settings> {
     await p.setInt(_font, s.font.index);
     await p.setDouble(_size, s.fontSize);
     await p.setDouble(_line, s.lineHeight);
+    await p.setBool(_paged, s.paged);
   }
 }
 

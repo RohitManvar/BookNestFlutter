@@ -5,6 +5,7 @@ import '../app_theme.dart';
 import '../providers/book_provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/common.dart';
 
 const dailyGoals = [5, 15, 30, 60];
 
@@ -78,18 +79,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     style: context.text.headlineSmall,
                   ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final g in dailyGoals)
-                          ButtonSegment(value: g, label: Text('$g min')),
-                      ],
-                      selected: {_goal},
-                      onSelectionChanged: (s) =>
-                          setState(() => _goal = s.first),
-                    ),
+                  Segments(
+                    options: {for (final g in dailyGoals) g: '$g min'},
+                    selected: _goal,
+                    onChanged: (g) => setState(() => _goal = g),
                   ),
                   const SizedBox(height: 44),
                   SizedBox(

@@ -1,4 +1,7 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -20,8 +23,10 @@ class AppShell extends StatelessWidget {
   const AppShell(this.shell, {super.key});
   final StatefulNavigationShell shell;
 
-  void _go(int i) =>
-      shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _go(int i) {
+    HapticFeedback.selectionClick();
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,25 +35,26 @@ class AppShell extends StatelessWidget {
         body: Row(
           children: [
             _Sidebar(index: shell.currentIndex, onTap: _go),
-            const VerticalDivider(),
             Expanded(child: shell),
           ],
         ),
       );
     }
     return Scaffold(
+      // Pages scroll under the frosted bar.
+      extendBody: true,
       body: shell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: context.colors.line)),
-        ),
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: _go,
-          destinations: [
-            for (final (icon, label) in _tabs)
-              NavigationDestination(icon: Icon(icon), label: label),
-          ],
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: _go,
+            destinations: [
+              for (final (icon, label) in _tabs)
+                NavigationDestination(icon: Icon(icon), label: label),
+            ],
+          ),
         ),
       ),
     );
@@ -64,7 +70,7 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(authStateProvider).value?.name ?? '';
     return Container(
-      width: 219,
+      width: 220,
       color: context.scheme.surfaceContainerLowest,
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Column(

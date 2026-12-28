@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -20,13 +21,16 @@ import '../widgets/common.dart';
 import '../widgets/reviews.dart';
 
 class BookPage extends ConsumerWidget {
-  const BookPage({super.key, required this.id});
+  const BookPage({super.key, required this.id, this.coverTag});
   final String id;
+
+  /// Tag of the cover that was tapped to get here.
+  final String? coverTag;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(bookProvider(id));
-    if (book != null) return _BookView(book);
+    if (book != null) return _BookView(book, coverTag);
     final books = ref.watch(booksProvider);
     return Scaffold(
       appBar: AppBar(),
@@ -45,12 +49,45 @@ class BookPage extends ConsumerWidget {
   }
 }
 
-class _BookView extends ConsumerWidget {
-  const _BookView(this.book);
+class _BookView extends ConsumerStatefulWidget {
+  const _BookView(this.book, this.coverTag);
   final Book book;
+  final String? coverTag;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BookView> createState() => _BookViewState();
+}
+
+class _BookViewState extends ConsumerState<_BookView> {
+  final _scroll = ScrollController();
+
+  /// The bar fills in, then names the book, as the header leaves the screen.
+  bool _barFilled = false;
+  bool _barTitled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final filled = _scroll.offset > 8, titled = _scroll.offset > 320;
+      if (filled != _barFilled || titled != _barTitled) {
+        setState(() {
+          _barFilled = filled;
+          _barTitled = titled;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = widget.book;
     final wide = context.isWide;
     final tint = bookTint(book);
     final saved = ref.watch(
@@ -60,64 +97,97 @@ class _BookView extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final pad = width > 960 ? (width - 880) / 2 : 24.0;
     final title = _Title(book, centered: !wide);
-    final cover = BookCover(book, width: wide ? 230 : 172, saved: saved);
+    final cover = BookCover(
+      book,
+      width: wide ? 250 : 204,
+      saved: saved,
+      tag: widget.coverTag,
+    );
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: tint,
-            foregroundColor: Colors.white,
-            iconTheme: const IconThemeData(color: Colors.white, size: 22),
-            leading: BackButton(
-              onPressed: () =>
-                  context.canPop() ? context.pop() : context.go(Routes.home),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        iconTheme: const IconThemeData(color: Colors.white, size: 22),
+        flexibleSpace: AnimatedOpacity(
+          opacity: _barFilled ? 1 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: ColoredBox(color: tint, child: const SizedBox.expand()),
+        ),
+        title: _barTitled
+            ? Text(
+                book.title,
+                style: context.text.titleMedium!.copyWith(color: Colors.white),
+              )
+            : null,
+        leading: BackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(Routes.home),
+        ),
+        actions: [
+          IconButton(
+            tooltip: saved ? 'Remove from Saved' : 'Save for later',
+            onPressed: () async {
+              HapticFeedback.lightImpact();
+              final ok = await ref
+                  .read(userDataProvider.notifier)
+                  .toggleFavorite(book.id);
+              if (!ok && context.mounted) toast(context, saveFailed);
+            },
+            icon: Icon(
+              saved ? LucideIcons.bookmarkMinus : LucideIcons.bookmarkPlus,
             ),
-            actions: [
-              IconButton(
-                tooltip: saved ? 'Remove from Saved' : 'Save for later',
-                onPressed: () async {
-                  final ok = await ref
-                      .read(userDataProvider.notifier)
-                      .toggleFavorite(book.id);
-                  if (!ok && context.mounted) toast(context, saveFailed);
-                },
-                icon: Icon(
-                  saved ? LucideIcons.bookmarkMinus : LucideIcons.bookmarkPlus,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Share',
-                onPressed: () => SharePlus.instance.share(
-                  ShareParams(
-                    text:
-                        'I’m reading ${book.title} by ${book.author} on BookNest.',
-                  ),
-                ),
-                icon: const Icon(LucideIcons.share2),
-              ),
-              const SizedBox(width: 8),
-            ],
           ),
-          SliverToBoxAdapter(
-            child: ColoredBox(
-              color: tint,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(pad, 12, pad, 36),
-                child: wide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          cover,
-                          const SizedBox(width: 44),
-                          Expanded(child: title),
-                        ],
-                      )
-                    : Column(
-                        children: [cover, const SizedBox(height: 26), title],
-                      ),
+          IconButton(
+            tooltip: 'Share',
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                text:
+                    'I’m reading ${book.title} by ${book.author} on BookNest.',
               ),
+            ),
+            icon: const Icon(LucideIcons.share2),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Stack(
+              children: [
+                Positioned.fill(child: CoverGlow(book)),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    MediaQuery.paddingOf(context).top + kToolbarHeight + 12,
+                    pad,
+                    40,
+                  ),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            cover,
+                            const SizedBox(width: 48),
+                            Expanded(child: title),
+                          ],
+                        )
+                      : SizedBox(
+                          width: double.infinity,
+                          child: Column(
+                            children: [
+                              cover,
+                              const SizedBox(height: 28),
+                              title,
+                            ],
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
           SliverPadding(

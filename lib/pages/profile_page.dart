@@ -72,29 +72,22 @@ class ProfilePage extends ConsumerWidget {
           heading('Reading'),
           Text('Daily goal', style: context.text.labelMedium),
           const SizedBox(height: 8),
-          SegmentedButton<int>(
-            showSelectedIcon: false,
-            segments: [
-              for (final g in dailyGoals)
-                ButtonSegment(value: g, label: Text('$g min')),
-            ],
-            selected: {settings.dailyGoal},
-            onSelectionChanged: (s) =>
-                notifier.update((v) => v.copyWith(dailyGoal: s.first)),
+          Segments(
+            options: {for (final g in dailyGoals) g: '$g min'},
+            selected: settings.dailyGoal,
+            onChanged: (g) => notifier.update((v) => v.copyWith(dailyGoal: g)),
           ),
           const SizedBox(height: 20),
           Text('Appearance', style: context.text.labelMedium),
           const SizedBox(height: 8),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('System')),
-              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-            ],
-            selected: {settings.themeMode},
-            onSelectionChanged: (s) =>
-                notifier.update((v) => v.copyWith(themeMode: s.first)),
+          Segments(
+            options: const {
+              ThemeMode.system: 'System',
+              ThemeMode.light: 'Light',
+              ThemeMode.dark: 'Dark',
+            },
+            selected: settings.themeMode,
+            onChanged: (m) => notifier.update((v) => v.copyWith(themeMode: m)),
           ),
 
           heading('Account'),
@@ -412,7 +405,6 @@ class _Stats extends ConsumerWidget {
       decoration: BoxDecoration(
         color: context.scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

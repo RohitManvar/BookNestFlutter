@@ -49,10 +49,10 @@ class NotificationService {
       await FirebaseDatabase.instance
           .ref('users/$userId/fcmTokens/$token')
           .set({
-        'token': token,
-        'updatedAt': DateTime.now().toIso8601String(),
-        'platform': defaultTargetPlatform.name,
-      });
+            'token': token,
+            'updatedAt': DateTime.now().toIso8601String(),
+            'platform': defaultTargetPlatform.name,
+          });
       debugPrint('📱 FCM token saved for user $userId');
     }
 
@@ -61,10 +61,10 @@ class NotificationService {
       await FirebaseDatabase.instance
           .ref('users/$userId/fcmTokens/$newToken')
           .set({
-        'token': newToken,
-        'updatedAt': DateTime.now().toIso8601String(),
-        'platform': defaultTargetPlatform.name,
-      });
+            'token': newToken,
+            'updatedAt': DateTime.now().toIso8601String(),
+            'platform': defaultTargetPlatform.name,
+          });
     });
   }
 

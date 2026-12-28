@@ -140,11 +140,34 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.profile, builder: (_, _) => const ProfilePage()),
       GoRoute(
         path: '/book/:id',
-        builder: (_, state) => BookPage(id: state.pathParameters['id']!),
+        builder: (_, state) => BookPage(
+          id: state.pathParameters['id']!,
+          coverTag: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: '/read/:id',
-        builder: (_, state) => ReaderPage(id: state.pathParameters['id']!),
+        // The book opens towards the reader.
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 420),
+          reverseTransitionDuration: const Duration(milliseconds: 280),
+          transitionsBuilder: (context, animation, _, child) {
+            final t = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            final fade = FadeTransition(opacity: t, child: child);
+            return MediaQuery.disableAnimationsOf(context)
+                ? fade
+                : ScaleTransition(
+                    scale: Tween(begin: .94, end: 1.0).animate(t),
+                    child: fade,
+                  );
+          },
+          child: ReaderPage(id: state.pathParameters['id']!),
+        ),
       ),
     ],
     errorBuilder: (context, _) => Scaffold(

@@ -35,10 +35,7 @@ class PaymentService {
 
     // Persist the result to Firebase regardless of UI state
     if (txId.isNotEmpty) {
-      _paymentRepository.markSuccess(
-        txId: txId,
-        razorpayPaymentId: paymentId,
-      );
+      _paymentRepository.markSuccess(txId: txId, razorpayPaymentId: paymentId);
     }
 
     onPaymentSuccess?.call(paymentId, txId);

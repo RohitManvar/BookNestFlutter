@@ -2,6 +2,7 @@ import 'package:booknest/core/router.dart';
 import 'package:booknest/main.dart';
 import 'package:booknest/models/recall.dart';
 import 'package:booknest/providers/diary_provider.dart';
+import 'package:booknest/providers/library_provider.dart';
 import 'package:booknest/repositories/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,6 +96,44 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Continue · '), findsOneWidget);
     // Lets the reader's own timers finish.
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('pages turn by tap, key and swipe, and across chapters', (
+    tester,
+  ) async {
+    final c = await launch(tester, size: phone, stored: returning);
+    c
+        .read(routerProvider)
+        .go('${Routes.read('alice-in-wonderland')}?chapter=2');
+    await settle(tester);
+    expect(find.textContaining('1 of '), findsOneWidget);
+    expect(find.textContaining('pages left in chapter'), findsOneWidget);
+
+    await tester.tapAt(const Offset(370, 400));
+    await settle(tester);
+    expect(find.textContaining('2 of '), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await settle(tester);
+    expect(find.textContaining('3 of '), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(200, 0), 1000);
+    await settle(tester);
+    expect(find.textContaining('2 of '), findsOneWidget);
+    await tester.tapAt(const Offset(20, 400));
+    await settle(tester);
+
+    // Back over the start of the chapter, then forward again.
+    await tester.tapAt(const Offset(20, 400));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final before = c.read(userDataProvider).progress['alice-in-wonderland']!;
+    expect(before.page, 1);
+    expect(before.offset, greaterThan(.5));
+    await tester.tapAt(const Offset(370, 400));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final after = c.read(userDataProvider).progress['alice-in-wonderland']!;
+    expect((after.page, after.offset), (2, 0));
     await tester.pump(const Duration(seconds: 5));
   });
 

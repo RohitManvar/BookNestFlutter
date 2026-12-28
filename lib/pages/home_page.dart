@@ -37,7 +37,7 @@ class HomePage extends ConsumerWidget {
               return ref.refresh(booksProvider.future).then((_) {});
             },
             child: ListView(
-              padding: const EdgeInsets.only(top: 20, bottom: 32),
+              padding: EdgeInsets.only(top: 20, bottom: pageEnd(context)),
               children: [
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: pad),
@@ -50,10 +50,12 @@ class HomePage extends ConsumerWidget {
                         ),
                       ),
                       if (!context.isWide)
-                        IconButton.outlined(
+                        IconButton.filledTonal(
                           tooltip: 'Profile',
                           style: IconButton.styleFrom(
-                            side: BorderSide(color: context.colors.line),
+                            backgroundColor:
+                                context.scheme.surfaceContainerHighest,
+                            foregroundColor: context.scheme.onSurface,
                           ),
                           onPressed: () => context.push(Routes.profile),
                           icon: const Icon(LucideIcons.user, size: 20),
@@ -166,83 +168,99 @@ class _Hero extends StatelessWidget {
     final wide = context.isWide;
     final soft = Colors.white.withValues(alpha: .84);
     final left = (book.minutes * (1 - (p?.fraction ?? 0))).ceil();
-    return Material(
-      color: tint,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(Routes.book(book.id)),
-        child: Padding(
-          padding: EdgeInsets.all(wide ? 28 : 18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BookCover(book, width: wide ? 160 : 112),
-              SizedBox(width: wide ? 28 : 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p == null ? 'A good first read' : 'Continue reading',
-                      style: context.text.labelMedium!.copyWith(color: soft),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      book.title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.headlineSmall!.copyWith(
-                        color: Colors.white,
-                        fontSize: wide ? 28 : 21,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      book.author,
-                      style: context.text.bodyMedium!.copyWith(color: soft),
-                    ),
-                    const SizedBox(height: 16),
-                    if (p != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: p.fraction,
-                          color: Colors.white,
-                          backgroundColor: Colors.white.withValues(alpha: .28),
-                          semanticsLabel: 'Reading progress',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        left > 0
-                            ? '${p.percent}% · ${duration(left)} left'
-                            : '${p.percent}% read',
-                        style: context.text.bodySmall!.copyWith(color: soft),
-                      ),
-                    ] else if (wide && book.description != null)
-                      Text(
-                        book.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodyMedium!.copyWith(color: soft),
-                      ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: tint,
-                      ),
-                      onPressed: () => context.push(
-                        p == null ? Routes.book(book.id) : Routes.read(book.id),
-                      ),
-                      child: Text(p == null ? 'See the book' : 'Continue'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    const tag = 'home-hero';
+    final cover = BookCover(book, width: wide ? 190 : 176, tag: tag);
+    final details = Column(
+      crossAxisAlignment: wide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        Text(
+          p == null ? 'A good first read' : 'Continue reading',
+          style: context.text.labelMedium!.copyWith(color: soft),
+        ),
+        // On a phone the cover is large enough to name the book itself.
+        if (wide) ...[
+          const SizedBox(height: 8),
+          Text(
+            book.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.headlineMedium!.copyWith(color: Colors.white),
           ),
+          const SizedBox(height: 4),
+          Text(
+            book.author,
+            style: context.text.bodyLarge!.copyWith(color: soft),
+          ),
+        ],
+        const SizedBox(height: 14),
+        if (p != null) ...[
+          SizedBox(
+            width: wide ? 320 : 176,
+            child: LinearProgressIndicator(
+              value: p.fraction,
+              borderRadius: BorderRadius.circular(2),
+              color: Colors.white,
+              backgroundColor: Colors.white.withValues(alpha: .28),
+              semanticsLabel: 'Reading progress',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            left > 0
+                ? '${p.percent}% · ${duration(left)} left'
+                : '${p.percent}% read',
+            style: context.text.bodySmall!.copyWith(color: soft),
+          ),
+          const SizedBox(height: 18),
+        ] else if (wide && book.description != null) ...[
+          Text(
+            book.description!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodyMedium!.copyWith(color: soft),
+          ),
+          const SizedBox(height: 18),
+        ],
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: tint,
+            minimumSize: const Size(176, 48),
+          ),
+          onPressed: () => p == null
+              ? context.push(Routes.book(book.id), extra: tag)
+              : context.push(Routes.read(book.id)),
+          child: Text(p == null ? 'See the book' : 'Continue'),
+        ),
+      ],
+    );
+    return Pressable(
+      onTap: () => context.push(Routes.book(book.id), extra: tag),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            Positioned.fill(child: CoverGlow(book)),
+            Padding(
+              padding: EdgeInsets.all(wide ? 32 : 28),
+              child: wide
+                  ? Row(
+                      children: [
+                        cover,
+                        const SizedBox(width: 36),
+                        Expanded(child: details),
+                      ],
+                    )
+                  : SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        children: [cover, const SizedBox(height: 24), details],
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -260,57 +278,85 @@ class _Goal extends ConsumerWidget {
     final now = DateTime.now();
     final today = user.minutesOn(now);
     final streak = user.streak;
-    final done = today >= goal;
+    final ring = SizedBox.square(
+      dimension: 68,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          TweenAnimationBuilder(
+            tween: Tween(end: (today / goal).clamp(0, 1).toDouble()),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, value, _) => CircularProgressIndicator(
+              value: value,
+              strokeWidth: 7,
+              strokeCap: StrokeCap.round,
+              backgroundColor: context.scheme.surfaceContainerHighest,
+              semanticsLabel: 'Today’s reading goal',
+            ),
+          ),
+          Center(
+            child: today >= goal
+                ? Icon(LucideIcons.check, color: context.scheme.primary)
+                : Text(
+                    '$today',
+                    textScaler: TextScaler.noScaling,
+                    style: context.text.titleLarge,
+                  ),
+          ),
+        ],
+      ),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          today >= goal ? 'Goal reached' : '${goal - today} min to go today',
+          style: context.text.titleLarge,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          streak == 0
+              ? 'Read today to start a streak'
+              : '${count(streak, 'day')} in a row',
+          style: context.text.bodySmall,
+        ),
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: context.scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.line),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(
-                child: Text(
-                  done ? 'Goal reached' : '$today of $goal min today',
-                  style: context.text.titleLarge,
-                ),
-              ),
-              Text(
-                streak == 0
-                    ? 'No streak yet'
-                    : '${count(streak, 'day')} in a row',
-                style: context.text.bodySmall,
-              ),
+              ring,
+              const SizedBox(width: 18),
+              Expanded(child: words),
             ],
           ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: (today / goal).clamp(0, 1).toDouble(),
-              minHeight: 6,
-              semanticsLabel: 'Today’s reading goal',
+          // Phones have the week on the profile page.
+          if (context.isWide) ...[
+            const SizedBox(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 6; i >= 0; i--)
+                  _day(
+                    context,
+                    user,
+                    DateTime(now.year, now.month, now.day - i),
+                    i == 0,
+                  ),
+              ],
             ),
-          ),
-          SizedBox(height: context.isWide ? 32 : 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 6; i >= 0; i--)
-                _day(
-                  context,
-                  user,
-                  DateTime(now.year, now.month, now.day - i),
-                  i == 0,
-                ),
-            ],
-          ),
+          ],
         ],
       ),
     );

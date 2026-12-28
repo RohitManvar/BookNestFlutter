@@ -54,9 +54,9 @@ class AppTheme {
       onSecondary: Colors.white,
       error: Color(0xFFB3261E),
       onError: Colors.white,
-      surface: Color(0xFFF5F7F5),
+      surface: Colors.white,
       onSurface: Color(0xFF17201C),
-      surfaceContainerLowest: Colors.white,
+      surfaceContainerLowest: Color(0xFFF3F5F3),
       surfaceContainerLow: Colors.white,
       surfaceContainer: Colors.white,
       surfaceContainerHigh: Colors.white,
@@ -83,9 +83,9 @@ class AppTheme {
       onSecondary: Color(0xFF0B2A20),
       error: Color(0xFFF2A9A2),
       onError: Color(0xFF4A0F0A),
-      surface: Color(0xFF101513),
+      surface: Color(0xFF0A0D0C),
       onSurface: Color(0xFFE6EBE8),
-      surfaceContainerLowest: Color(0xFF18201C),
+      surfaceContainerLowest: Color(0xFF161C19),
       surfaceContainerLow: Color(0xFF18201C),
       surfaceContainer: Color(0xFF18201C),
       surfaceContainerHigh: Color(0xFF1D2622),
@@ -106,7 +106,7 @@ class AppTheme {
       fontFamily: serif,
       fontSize: size,
       height: height,
-      letterSpacing: 0,
+      letterSpacing: size >= 28 ? -.4 : 0,
       fontWeight: FontWeight.w600,
       color: scheme.onSurface,
     );
@@ -122,7 +122,7 @@ class AppTheme {
 
     final text = TextTheme(
       displaySmall: title(34, 1.15),
-      headlineMedium: title(28),
+      headlineMedium: title(32),
       headlineSmall: title(23, 1.25),
       titleLarge: title(19, 1.3),
       titleMedium: title(16, 1.3),
@@ -134,6 +134,7 @@ class AppTheme {
       labelMedium: body(13, FontWeight.w600, 1.2),
       labelSmall: body(12, FontWeight.w500, 1.2),
     );
+    const pill = StadiumBorder();
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
     );
@@ -152,6 +153,16 @@ class AppTheme {
       textTheme: text,
       extensions: [colors],
       splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          // Sliding a whole desktop window is too much movement.
+          TargetPlatform.macOS: _FadeTransitions(),
+          TargetPlatform.windows: _FadeTransitions(),
+          TargetPlatform.linux: _FadeTransitions(),
+        },
+      ),
       dividerTheme: DividerThemeData(
         color: colors.line,
         thickness: 1,
@@ -169,7 +180,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: shape,
+          shape: pill,
           textStyle: text.labelLarge,
         ),
       ),
@@ -177,7 +188,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: shape,
+          shape: pill,
           foregroundColor: scheme.onSurface,
           side: BorderSide(color: scheme.outline),
           textStyle: text.labelLarge,
@@ -186,7 +197,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: buttonSize,
-          shape: shape,
+          shape: pill,
           textStyle: text.labelLarge,
         ),
       ),
@@ -198,8 +209,8 @@ class AppTheme {
           horizontal: 16,
           vertical: 15,
         ),
-        border: field(colors.line),
-        enabledBorder: field(colors.line),
+        border: field(Colors.transparent),
+        enabledBorder: field(Colors.transparent),
         focusedBorder: field(scheme.primary, 2),
         errorBorder: field(scheme.error),
         focusedErrorBorder: field(scheme.error, 2),
@@ -208,23 +219,25 @@ class AppTheme {
         backgroundColor: scheme.surfaceContainerLowest,
         selectedColor: scheme.primaryContainer,
         showCheckmark: false,
-        side: BorderSide(color: colors.line),
+        side: BorderSide.none,
         labelStyle: text.labelMedium!,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        shape: pill,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainerLowest,
+        backgroundColor: scheme.surface.withValues(alpha: .8),
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primaryContainer,
-        height: 68,
+        indicatorColor: Colors.transparent,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: 0,
+        height: 62,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => text.labelSmall!.copyWith(
             fontWeight: s.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : null,
             color: s.contains(WidgetState.selected)
-                ? scheme.onSurface
+                ? scheme.primary
                 : colors.muted,
           ),
         ),
@@ -232,20 +245,9 @@ class AppTheme {
           (s) => IconThemeData(
             size: 22,
             color: s.contains(WidgetState.selected)
-                ? scheme.onPrimaryContainer
+                ? scheme.primary
                 : colors.muted,
           ),
-        ),
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: scheme.primaryContainer,
-          selectedForegroundColor: scheme.onPrimaryContainer,
-          foregroundColor: scheme.onSurface,
-          side: BorderSide(color: colors.line),
-          shape: shape,
-          textStyle: text.labelMedium,
-          minimumSize: const Size(0, 44),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -282,4 +284,20 @@ class AppTheme {
       ),
     );
   }
+}
+
+class _FadeTransitions extends PageTransitionsBuilder {
+  const _FadeTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: child,
+  );
 }

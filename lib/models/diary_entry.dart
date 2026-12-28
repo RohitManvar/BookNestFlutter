@@ -52,14 +52,14 @@ abstract class DiaryEntry with _$DiaryEntry {
       );
 
   factory DiaryEntry.empty(String userId) => DiaryEntry(
-        id: '',
-        userId: userId,
-        title: '',
-        body: '',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-        mood: DiaryMood.calm,
-      );
+    id: '',
+    userId: userId,
+    title: '',
+    body: '',
+    createdAt: DateTime.now().toIso8601String(),
+    updatedAt: DateTime.now().toIso8601String(),
+    mood: DiaryMood.calm,
+  );
 }
 
 extension DiaryMoodExtension on DiaryMood {
