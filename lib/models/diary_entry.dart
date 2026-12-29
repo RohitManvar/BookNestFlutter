@@ -19,6 +19,11 @@ abstract class DiaryEntry with _$DiaryEntry {
     String? linkedBookTitle,
     int? linkedPageNumber,
     String? quote,
+
+    /// How many times the quote has been remembered, and the day (yyyy-MM-dd)
+    /// it next comes back. See `recall.dart`.
+    @Default(0) int recallStep,
+    String? recallDue,
   }) = _DiaryEntry;
 
   factory DiaryEntry.fromJson(Map<String, dynamic> json) =>
@@ -42,17 +47,19 @@ abstract class DiaryEntry with _$DiaryEntry {
             ? int.tryParse(data['linkedPageNumber'].toString())
             : null,
         quote: data['quote']?.toString(),
+        recallStep: int.tryParse('${data['recallStep']}') ?? 0,
+        recallDue: data['recallDue']?.toString(),
       );
 
   factory DiaryEntry.empty(String userId) => DiaryEntry(
-        id: '',
-        userId: userId,
-        title: '',
-        body: '',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-        mood: DiaryMood.calm,
-      );
+    id: '',
+    userId: userId,
+    title: '',
+    body: '',
+    createdAt: DateTime.now().toIso8601String(),
+    updatedAt: DateTime.now().toIso8601String(),
+    mood: DiaryMood.calm,
+  );
 }
 
 extension DiaryMoodExtension on DiaryMood {

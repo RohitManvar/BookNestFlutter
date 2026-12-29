@@ -1,60 +1,76 @@
-import 'package:booknest/app_theme.dart';
-import 'package:booknest/core/router.dart';
-import 'package:booknest/providers/notification_provider.dart';
-import 'package:booknest/providers/theme_provider.dart';
-import 'package:booknest/services/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'firebase_options.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() async {
+import 'app_theme.dart';
+import 'core/app_config.dart';
+import 'core/app_database.dart';
+import 'core/router.dart';
+import 'firebase_options.dart';
+import 'providers/notification_provider.dart';
+import 'providers/settings_provider.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/book_repository.dart';
+import 'services/notification_service.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  if (!AppConfig.demo) await _startFirebase();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  runApp(
+    ProviderScope(
+      overrides: AppConfig.demo
+          ? demoOverrides(prefs)
+          : [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const BookNestApp(),
+    ),
   );
-
-  // Crashlytics is not supported on web — guard every call
-  if (!kIsWeb) {
-    FlutterError.onError =
-        FirebaseCrashlytics.instance.recordFlutterFatalError;
-
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
-
-    await FirebaseCrashlytics.instance
-        .setCrashlyticsCollectionEnabled(!kDebugMode);
-  }
-
-  // FCM is not supported on web
-  if (!kIsWeb) {
-    await NotificationService().initialize();
-  }
-
-  runApp(const ProviderScope(child: MyApp()));
 }
 
-class MyApp extends ConsumerWidget {
-  const MyApp({super.key});
+/// Replaces every Firebase-backed dependency with an on-device one.
+List<Override> demoOverrides(SharedPreferences prefs) => [
+  demoModeProvider.overrideWithValue(true),
+  sharedPreferencesProvider.overrideWithValue(prefs),
+  databaseProvider.overrideWithValue(LocalDatabase(prefs)),
+  authRepositoryProvider.overrideWithValue(DemoAuthRepository(prefs)),
+  bookRepositoryProvider.overrideWithValue(BundledBookRepository()),
+];
+
+Future<void> _startFirebase() async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Crashlytics and background messaging are not available on the web.
+  if (kIsWeb) return;
+  final crashlytics = FirebaseCrashlytics.instance;
+  FlutterError.onError = crashlytics.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
+  await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  await NotificationService().initialize();
+}
+
+class BookNestApp extends ConsumerWidget {
+  const BookNestApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // notificationTokenSyncProvider is a no-op on web (FCM not supported)
-    if (!kIsWeb) ref.watch(notificationTokenSyncProvider);
-    final themeMode = ref.watch(themeProvider);
-    final router = ref.watch(routerProvider);
-
+    if (!kIsWeb && !ref.watch(demoModeProvider)) {
+      ref.watch(notificationTokenSyncProvider);
+    }
     return MaterialApp.router(
+      title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: themeMode,
-      routerConfig: router,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ref.watch(settingsProvider.select((s) => s.themeMode)),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

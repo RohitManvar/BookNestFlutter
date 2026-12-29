@@ -26,6 +26,14 @@ _Book _$BookFromJson(Map<String, dynamic> json) => _Book(
   language: json['language'] as String?,
   readTime: json['readTime'] as String?,
   series: json['series'] as String?,
+  words: (json['words'] as num?)?.toInt() ?? 0,
+  chapters: (json['chapters'] as num?)?.toInt() ?? 0,
+  year: (json['year'] as num?)?.toInt(),
+  textAsset: json['textAsset'] as String?,
+  coverAsset: json['coverAsset'] as String?,
+  coverCredit: json['coverCredit'] as String?,
+  coverAlign: (json['coverAlign'] as num?)?.toDouble() ?? 0.0,
+  tint: json['tint'] as String?,
 );
 
 Map<String, dynamic> _$BookToJson(_Book instance) => <String, dynamic>{
@@ -48,4 +56,12 @@ Map<String, dynamic> _$BookToJson(_Book instance) => <String, dynamic>{
   'language': instance.language,
   'readTime': instance.readTime,
   'series': instance.series,
+  'words': instance.words,
+  'chapters': instance.chapters,
+  'year': instance.year,
+  'textAsset': instance.textAsset,
+  'coverAsset': instance.coverAsset,
+  'coverCredit': instance.coverCredit,
+  'coverAlign': instance.coverAlign,
+  'tint': instance.tint,
 };

@@ -1,188 +1,147 @@
-import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final userRepositoryProvider = Provider<UserRepository>((ref) {
-  return UserRepository();
-});
+import '../core/app_database.dart';
+import '../models/reading.dart';
 
+final userRepositoryProvider = Provider<UserRepository>(
+  (ref) => UserRepository(ref.watch(databaseProvider)),
+);
+
+/// Everything stored under `users/{uid}`. Reads throw when they fail, so the
+/// UI can tell "nothing saved yet" apart from "could not load".
 class UserRepository {
-  final _database = FirebaseDatabase.instance;
+  UserRepository(this._db);
+  final AppDatabase _db;
 
-  /// Fetch all favorite books for a user
-  Future<List<String>> fetchFavorites(String userId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/favorites').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        return (snapshot.value as Map).keys.map((e) => e.toString()).toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint("❌ Error fetching favorites: $e");
-      return [];
+  String _now() => DateTime.now().toIso8601String();
+
+  /// Ids under a shelf node, oldest first.
+  Future<List<String>> _ids(String path, String dateField) async {
+    final data = await _db.getMap(path);
+    String date(String id) {
+      final v = data[id];
+      return v is Map ? v[dateField]?.toString() ?? '' : '';
     }
+
+    return data.keys.toList()..sort((a, b) => date(a).compareTo(date(b)));
   }
 
-  /// Toggle favorite status for a book
-  Future<bool> toggleFavorite(String userId, String bookId, bool isCurrentlyFavorite) async {
-    try {
-      final ref = _database.ref('users/$userId/favorites/$bookId');
-      if (isCurrentlyFavorite) {
-        await ref.remove();
-        return false; // Now not favorite
-      } else {
-        await ref.set({'bookId': bookId, 'addedAt': DateTime.now().toIso8601String()});
-        return true; // Now is favorite
-      }
-    } catch (e) {
-      debugPrint("❌ Error toggling favorite: $e");
-      throw Exception("Failed to update favorite: $e");
+  Future<List<String>> fetchFavorites(String userId) =>
+      _ids('users/$userId/favorites', 'addedAt');
+
+  Future<List<String>> fetchLibrary(String userId) =>
+      _ids('users/$userId/library', 'addedAt');
+
+  Future<List<String>> fetchCompletedBooks(String userId) =>
+      _ids('users/$userId/completed', 'completedAt');
+
+  /// Returns whether the book is a favourite afterwards.
+  Future<bool> toggleFavorite(
+    String userId,
+    String bookId,
+    bool isCurrentlyFavorite,
+  ) async {
+    final path = 'users/$userId/favorites/$bookId';
+    if (isCurrentlyFavorite) {
+      await _db.remove(path);
+    } else {
+      await _db.set(path, {'bookId': bookId, 'addedAt': _now()});
     }
+    return !isCurrentlyFavorite;
   }
 
-  /// Fetch all library books for a user
-  Future<List<String>> fetchLibrary(String userId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/library').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        return (snapshot.value as Map).keys.map((e) => e.toString()).toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint("❌ Error fetching library: $e");
-      return [];
-    }
+  Future<void> addToLibrary(
+    String userId,
+    String bookId, {
+    bool purchased = false,
+    double price = 0.0,
+  }) => _db.set('users/$userId/library/$bookId', {
+    'bookId': bookId,
+    'addedAt': _now(),
+    'purchased': purchased,
+    if (purchased) 'purchaseDate': _now(),
+    if (purchased) 'price': price,
+  });
+
+  Future<void> removeFromLibrary(String userId, String bookId) =>
+      _db.remove('users/$userId/library/$bookId');
+
+  Future<void> setCompleted(String userId, String bookId, bool completed) {
+    final path = 'users/$userId/completed/$bookId';
+    return completed
+        ? _db.set(path, {'bookId': bookId, 'completedAt': _now()})
+        : _db.remove(path);
   }
 
-  /// Add a book to the library
-  Future<void> addToLibrary(String userId, String bookId, {bool purchased = false, double price = 0.0}) async {
-    try {
-      await _database.ref('users/$userId/library/$bookId').set({
-        'bookId': bookId,
-        'addedAt': DateTime.now().toIso8601String(),
-        'purchased': purchased,
-        if (purchased) 'purchaseDate': DateTime.now().toIso8601String(),
-        if (purchased) 'price': price,
-      });
-    } catch (e) {
-      debugPrint("❌ Error adding to library: $e");
-      throw Exception("Failed to add to library: $e");
-    }
+  Future<void> saveProgress(
+    String userId,
+    String bookId,
+    ReadingProgress progress,
+  ) => _db.set('users/$userId/progress/$bookId', progress.toMap());
+
+  Future<Map<String, ReadingProgress>> fetchAllProgress(String userId) async {
+    final data = await _db.getMap('users/$userId/progress');
+    return {
+      for (final e in data.entries)
+        if (e.value is Map) e.key: ReadingProgress.fromMap(e.value as Map),
+    };
   }
 
-  /// Remove a book from the library
-  Future<void> removeFromLibrary(String userId, String bookId) async {
-    try {
-      await _database.ref('users/$userId/library/$bookId').remove();
-    } catch (e) {
-      debugPrint("❌ Error removing from library: $e");
-      throw Exception("Failed to remove from library: $e");
-    }
+  /// Seconds read per day, keyed by [dayKey].
+  Future<Map<String, int>> fetchReadingTime(String userId) async {
+    final data = await _db.getMap('users/$userId/readingTime');
+    return {
+      for (final e in data.entries)
+        if (e.value is num) e.key: (e.value as num).toInt(),
+    };
   }
 
-  /// Save reading progress (last read page number)
-  Future<void> saveReadingProgress(String userId, String bookId, int pageNumber) async {
-    try {
-      await _database.ref('users/$userId/progress/$bookId').set({
-        'pageNumber': pageNumber,
-        'updatedAt': DateTime.now().toIso8601String(),
-      });
-    } catch (e) {
-      debugPrint("❌ Error saving progress: $e");
-    }
+  Future<void> saveReadingTime(String userId, String day, int seconds) =>
+      _db.set('users/$userId/readingTime/$day', seconds);
+
+  Future<void> addBookmark(
+    String userId,
+    String bookId,
+    int position,
+    String? note,
+  ) => _db.set('users/$userId/bookmarks/$bookId/$position', {
+    'pageNumber': position,
+    'note': note ?? '',
+    'createdAt': _now(),
+  });
+
+  Future<void> removeBookmark(String userId, String bookId, int position) =>
+      _db.remove('users/$userId/bookmarks/$bookId/$position');
+
+  /// In reading order.
+  Future<List<Bookmark>> fetchBookmarks(String userId, String bookId) async {
+    final data = await _db.getMap('users/$userId/bookmarks/$bookId');
+    return [
+      for (final e in data.entries)
+        if (e.value is Map && int.tryParse(e.key) != null)
+          Bookmark(
+            position: int.parse(e.key),
+            note: (e.value as Map)['note']?.toString() ?? '',
+          ),
+    ]..sort((a, b) => a.position.compareTo(b.position));
   }
 
-  /// Get reading progress (last read page number)
-  Future<int> getReadingProgress(String userId, String bookId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/progress/$bookId').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        final data = snapshot.value as Map;
-        return (data['pageNumber'] ?? 1) as int;
-      }
-      return 1; // Default to page 1
-    } catch (e) {
-      debugPrint("❌ Error getting progress: $e");
-      return 1;
-    }
+  Future<void> saveGenres(String userId, List<String> genres) =>
+      _db.set('users/$userId/preferences/genres', genres);
+
+  Future<List<String>> fetchGenres(String userId) async {
+    final data = await _db.getMap('users/$userId/preferences/genres');
+    return data.values.map((v) => v.toString()).toList();
   }
 
-  /// Fetch all completed books for a user
-  Future<List<String>> fetchCompletedBooks(String userId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/completed').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        return (snapshot.value as Map).keys.map((e) => e.toString()).toList();
-      }
-      return [];
-    } catch (e) {
-      debugPrint("❌ Error fetching completed books: $e");
-      return [];
+  /// Removes everything the reader stored, including their public reviews.
+  /// Called just before the account is deleted.
+  Future<void> deleteAllData(String userId) async {
+    final reviewed = await _db.getMap('users/$userId/reviewed');
+    for (final bookId in reviewed.keys) {
+      await _db.remove('reviews/$bookId/$userId');
     }
-  }
-
-  /// Fetch all reading progress (bookId -> pageNumber)
-  Future<Map<String, int>> fetchAllProgress(String userId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/progress').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        final data = snapshot.value as Map;
-        Map<String, int> result = {};
-        for (var entry in data.entries) {
-          if (entry.value is Map) {
-            result[entry.key.toString()] = (entry.value['pageNumber'] ?? 0) as int;
-          }
-        }
-        return result;
-      }
-      return {};
-    } catch (e) {
-      debugPrint("❌ Error fetching all progress: $e");
-      return {};
-    }
-  }
-
-  /// Add a bookmark
-  Future<void> addBookmark(String userId, String bookId, int pageNumber, String? note) async {
-    try {
-      await _database.ref('users/$userId/bookmarks/$bookId/$pageNumber').set({
-        'pageNumber': pageNumber,
-        'note': note ?? '',
-        'createdAt': DateTime.now().toIso8601String(),
-      });
-    } catch (e) {
-      debugPrint("❌ Error adding bookmark: $e");
-    }
-  }
-
-  /// Remove a bookmark
-  Future<void> removeBookmark(String userId, String bookId, int pageNumber) async {
-    try {
-      await _database.ref('users/$userId/bookmarks/$bookId/$pageNumber').remove();
-    } catch (e) {
-      debugPrint("❌ Error removing bookmark: $e");
-    }
-  }
-
-  /// Fetch all bookmarks for a book
-  Future<List<Map<String, dynamic>>> fetchBookmarks(String userId, String bookId) async {
-    try {
-      final snapshot = await _database.ref('users/$userId/bookmarks/$bookId').get();
-      if (snapshot.exists && snapshot.value is Map) {
-        final data = snapshot.value as Map;
-        List<Map<String, dynamic>> bookmarks = [];
-        for (var entry in data.entries) {
-          final val = Map<String, dynamic>.from(entry.value as Map);
-          val['pageNumber'] = int.tryParse(entry.key.toString()) ?? 0;
-          bookmarks.add(val);
-        }
-        bookmarks.sort((a, b) => (a['pageNumber'] as int).compareTo(b['pageNumber'] as int));
-        return bookmarks;
-      }
-      return [];
-    } catch (e) {
-      debugPrint("❌ Error fetching bookmarks: $e");
-      return [];
-    }
+    await _db.remove('users/$userId');
+    await _db.remove('diary/$userId');
   }
 }

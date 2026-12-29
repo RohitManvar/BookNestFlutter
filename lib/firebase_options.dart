@@ -70,7 +70,8 @@ class DefaultFirebaseOptions {
     projectId: 'booknest-616b0',
     databaseURL: 'https://booknest-616b0-default-rtdb.firebaseio.com',
     storageBucket: 'booknest-616b0.firebasestorage.app',
-    iosClientId: '944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com',
+    iosClientId:
+        '944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com',
     iosBundleId: 'com.example.booknest',
   );
 
@@ -81,8 +82,8 @@ class DefaultFirebaseOptions {
     projectId: 'booknest-616b0',
     databaseURL: 'https://booknest-616b0-default-rtdb.firebaseio.com',
     storageBucket: 'booknest-616b0.firebasestorage.app',
-    iosClientId: '944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com',
+    iosClientId:
+        '944145425221-vrt5av33vpaqoj5f46iksk63heb1n9o4.apps.googleusercontent.com',
     iosBundleId: 'com.example.booknest',
   );
-
 }

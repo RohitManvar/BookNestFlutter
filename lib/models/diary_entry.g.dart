@@ -18,6 +18,8 @@ _DiaryEntry _$DiaryEntryFromJson(Map<String, dynamic> json) => _DiaryEntry(
   linkedBookTitle: json['linkedBookTitle'] as String?,
   linkedPageNumber: (json['linkedPageNumber'] as num?)?.toInt(),
   quote: json['quote'] as String?,
+  recallStep: (json['recallStep'] as num?)?.toInt() ?? 0,
+  recallDue: json['recallDue'] as String?,
 );
 
 Map<String, dynamic> _$DiaryEntryToJson(_DiaryEntry instance) =>
@@ -33,6 +35,8 @@ Map<String, dynamic> _$DiaryEntryToJson(_DiaryEntry instance) =>
       'linkedBookTitle': instance.linkedBookTitle,
       'linkedPageNumber': instance.linkedPageNumber,
       'quote': instance.quote,
+      'recallStep': instance.recallStep,
+      'recallDue': instance.recallDue,
     };
 
 const _$DiaryMoodEnumMap = {
