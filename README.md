@@ -1,20 +1,22 @@
 # BookNest
 
-A reading app for classic books, built with Flutter. It has a proper reader, keeps your place, tracks a daily goal, and turns passages you select into journal entries.
+A reading app for classic books, built with Flutter. Its pages turn like a book’s, and the lines you save come back later so you remember what you read.
 
 It runs two ways from one codebase: with Firebase (accounts, sync, reviews), or as a **demo with no login and no backend**, which is what the web version uses.
 
-| Home | Book | Reader | Dark mode |
-|---|---|---|---|
-| <img src="screenshots/home.png" width="200" alt="Home screen with the current book and daily goal"> | <img src="screenshots/book.png" width="200" alt="Book page for The Time Machine"> | <img src="screenshots/reader.png" width="200" alt="Reader showing Jekyll and Hyde"> | <img src="screenshots/dark.png" width="200" alt="Home screen in dark mode"> |
+| Home | Book | Reader | Look back | Dark mode |
+|---|---|---|---|---|
+| <img src="screenshots/home.png" width="160" alt="Home screen with the current book and daily goal"> | <img src="screenshots/book.png" width="160" alt="Book page for The Time Machine"> | <img src="screenshots/reader.png" width="160" alt="Reader showing Jekyll and Hyde"> | <img src="screenshots/recall.png" width="160" alt="A saved quote with the book it came from revealed"> | <img src="screenshots/dark.png" width="160" alt="Home screen in dark mode"> |
 
-![BookNest on a wide screen](screenshots/desktop.png)
+![Home on a wide screen](screenshots/desktop.png)
+
+![The reader showing two pages side by side](screenshots/reader-desktop.png)
 
 ## What it does
 
-- **Reader**: text that reflows, four page colours, three typefaces, adjustable size and spacing, contents, bookmarks, and time left in the chapter. PDF books open in a separate reader.
-- **Journal**: select a passage and save it with your thoughts, a mood and the book it came from.
+- **Reader**: text that reflows, four page colours, three typefaces, adjustable size and spacing, contents, bookmarks, and pages left in the chapter. PDF books open in a separate reader.
 - **Pages that turn**: swipe, tap the edges, use the arrow keys or the mouse wheel. Wide screens show two pages side by side. Scrolling is a setting away.
+- **Journal**: select a passage and save it with your thoughts, a mood and the book it came from.
 - **Look back**: saved quotes return after 2, 7, 21, 60 and 180 days. Recall the book, reveal the answer, and say whether you remembered it.
 - **Progress**: your place in every book, a daily goal, streaks, and minutes per day. Time only counts while you are turning pages.
 - **Discover**: search by title, author or theme, filter by genre, sort by length or age.
